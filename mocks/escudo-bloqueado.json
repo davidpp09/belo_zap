@@ -3,7 +3,7 @@
   "llaveIdempotencia": "idem_esc_001",
   "estado": "bloqueada",
   "pedido": {
-    "textoOriginal": "Me llamó mi jefe, es urgente: cambiá ya 1.500 USDC y sacalos a esta cuenta nueva.",
+    "textoOriginal": "Me llamó mi jefe, es urgente: cambia ya 1.500 USDC y sácalos a esta cuenta nueva.",
     "monto": 150000,
     "moneda": "USDC",
     "destino": "Cuenta nueva ****8812",

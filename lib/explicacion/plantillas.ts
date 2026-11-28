@@ -17,7 +17,9 @@ export function explicarPropuesta(p: Pick<PropuestaReparto, "cobro" | "reparto" 
     partes.push(`Te propongo convertir solo ${usd(convertir)} a COLt para tus gastos del mes; ${usd(libre)} quedan libres en USDC.`);
   }
   if (p.faltaParaGastos > 0) partes.push(`Ojo: faltan ${usd(p.faltaParaGastos)} para tus gastos del mes.`);
-  if (p.fugaEvitada > 0) partes.push(`Si convirtieras todo hoy pagarías unos ${usd(p.fugaEvitada)} de más en cambio.`);
+  // Un hecho, no un costo: lo que no se convierte sigue en dólares en Belo. (fugaEvitada no se muestra.)
+  const sigueEnDolares = p.cobro.monto - convertir;
+  if (sigueEnDolares > 0) partes.push(`${usd(sigueEnDolares)} siguen en dólares en tu cuenta de Belo, listos para cuando los necesites.`);
   return partes.join(" ");
 }
 
@@ -37,14 +39,14 @@ export const explicarFallida = (motivo: string) => `La operación no se hizo: ${
 export const explicarCancelada = () => "Rechazaste la propuesta. No se movió nada.";
 
 export const explicarEsperandoAprobacion = () =>
-  "Listo, lo pedí en Belo. Para terminar, abrí el link de aprobación de Belo y confirmá con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.";
+  "Listo, lo pedí en Belo. Para terminar, abre el link de aprobación de Belo y confirma con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.";
 
 export const explicarCotizacionCambio = (antes: number, ahora: number) =>
-  `La cotización de Belo cambió mientras tanto: ahora recibirías ${formatearColt(ahora)} (antes ${formatearColt(antes)}). Revisá los montos y tocá Aprobar de nuevo para seguir.`;
+  `La cotización de Belo cambió mientras tanto: ahora recibirías ${formatearColt(ahora)} (antes ${formatearColt(antes)}). Revisa los montos y toca Aprobar de nuevo para seguir.`;
 
 export const explicarProcesando = () => "Aprobaste en Belo con tu código. Belo está procesando la operación.";
 
-export const explicarLinkVencido = () => "El link de aprobación de Belo venció y no se movió nada. Si todavía lo querés, pedilo de nuevo.";
+export const explicarLinkVencido = () => "El link de aprobación de Belo venció y no se movió nada. Si todavía lo quieres, pídelo de nuevo.";
 
 export const explicarEnvioConfirmado = (monto: Centavos, destino: string) =>
   `Listo: enviaste ${usd(monto)} a ${destino}. Quedó registrado en tus movimientos.`;
@@ -69,5 +71,5 @@ export function explicarEscudo(bloqueada: boolean, ev: EvaluacionEnvio, monto: C
       "Si no lo pediste tú, te recomiendo congelar tu tarjeta.";
   }
   if (ev.senales.length === 0) return `Envío de ${usd(monto)} a ${destino}, a quien ya le enviaste antes. No hay alertas. ¿Lo apruebas?`;
-  return `Envío de ${usd(monto)} a ${destino}. Ojo: ${ev.senales.map((s) => s.detalle).join(" ")} Revisalo antes de aprobar.`;
+  return `Envío de ${usd(monto)} a ${destino}. Ojo: ${ev.senales.map((s) => s.detalle).join(" ")} Revísalo antes de aprobar.`;
 }

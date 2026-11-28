@@ -31,12 +31,12 @@ No copiamos la app de Belo tal cual ni hacemos un banco genérico. La demo es un
 |---|---|---|---|
 | 0 | **Inicio al estilo Belo:** saldo por moneda (USDC y COLt), últimos movimientos y barra de navegación. Las otras pestañas se ven pero no llevan a nada (o muestran "Próximamente"). La **tarjeta de Belo Zap** es la entrada a todo el flujo: primero "Configura tus reglas"; cuando llega el cobro, "Llegó tu cobro de USD 3.000, te propongo un reparto". Cuando Belo confirma la conversión, el saldo se actualiza | `saldos.json`, `movimientos.json` | Abrir la tarjeta de Belo Zap |
 | 1 | **Tus reglas:** impuestos %, ahorro %, gastos fijos del mes, límite para destinos nuevos y escudo de urgencia | `reglas.json` | Guardar; editar cada valor |
-| 2 | **Propuesta de reparto:** cobro recibido y reparto en 4 partes (impuestos, ahorro, convertir, libre), con la fuga evitada destacada. `simularCobro` devuelve un `ResultadoCobro`: si `tipo` es `"propuesta"` se muestra la propuesta; si es `"sin_propuesta"` (cobro bajo el umbral) va una tarjeta informativa; si es `"escalado"`, un aviso ámbar con las señales | `propuesta-pendiente.json`, `cobro-bajo-umbral.json`, `cobro-escalado.json` | **Aprobar** (principal) · Ajustar (vuelve a reglas y llama a `ajustar`) · Rechazar |
+| 2 | **Propuesta de reparto:** cobro recibido y reparto en 4 partes (impuestos, ahorro, convertir, libre). La explicación termina con un hecho: cuánto sigue en dólares en Belo ("USD 1.800 siguen en dólares en tu cuenta de Belo, listos para cuando los necesites"). **No muestres `fugaEvitada` como costo ni como "pagarías de más"**: queda en el contrato solo por compatibilidad. `simularCobro` devuelve un `ResultadoCobro`: si `tipo` es `"propuesta"` se muestra la propuesta; si es `"sin_propuesta"` (cobro bajo el umbral) va una tarjeta informativa; si es `"escalado"`, un aviso ámbar con las señales | `propuesta-pendiente.json`, `cobro-bajo-umbral.json`, `cobro-escalado.json` | **Aprobar** (principal) · Ajustar (vuelve a reglas y llama a `ajustar`) · Rechazar |
 | 2b | **Aprobación en Belo:** tras Aprobar, la operación queda `"esperando_aprobacion"`. Se muestra el link de Belo y un campo para el código del correo (ver "Aprobación en Belo" abajo) | `propuesta-esperando-aprobacion.json`, `escudo-esperando-aprobacion.json` | **Escribir el código** (`aprobarConCodigo`) · Abrir link |
 | 3 | **Confirmación + explicación:** qué se hizo, saldo resultante y "de dónde salió cada número" (traza de agentes) | `propuesta-confirmada.json`, `traza.json` | Ver detalle de la traza |
 | 4 | **Escudo, alerta:** el pedido sospechoso mostrado **como cita** (no como orden), las señales de riesgo en lista y la explicación | `escudo-bloqueado.json` | **Congelar tarjeta** (simulado: el MCP real de Belo no lo tiene) · "Fui yo, revisar" |
 | 5 | **Escudo, envío normal:** el envío legítimo listo para aprobar. **Aprobar** llama a `aprobarEnvio(revision.id, revision.llaveIdempotencia)` y **Rechazar** a `rechazarEnvio(revision.id)`. Después de aprobar, vuelve a pedir saldos y movimientos | `escudo-ok.json`, `escudo-enviado.json` | **Aprobar** · Rechazar |
-| — | **Chat o caja de pedido** donde se escribe "mandale 300 a mi mamá" | — | Enviar |
+| — | **Chat o caja de pedido** donde se escribe "mándale 300 a mi mamá" | — | Enviar |
 
 Cada pantalla necesita sus estados **vacío, cargando y error**. Si un estado llega como `desconocida`, el mensaje es "Estamos confirmando tu operación…", nunca "falló".
 
@@ -44,11 +44,23 @@ Cada pantalla necesita sus estados **vacío, cargando y error**. Si un estado ll
 
 ## Aprobación en Belo (así funciona el MCP real)
 En Belo, nada se mueve con un solo clic. **Aprobar** en Belo Zap hace que el agente cotice y confirme en Belo; después la persona aprueba en Belo con un código que le llega por correo. La UI lo muestra así:
-1. **Aprobar** (`aprobar` o `aprobarEnvio`) devuelve `estado: "esperando_aprobacion"` con `aprobacionBelo`: `link`, `venceEn` (15 minutos) y, **solo en la simulación**, `codigoDemo`. Mostrá: "Aprobá en Belo con el código que te llegó por correo", el link, una cuenta regresiva hasta `venceEn` y un campo para el código. En la demo, mostrá `codigoDemo` como si fuera el correo (por ejemplo: "Correo de Belo: tu código es 482913"), marcado como simulado.
-2. Al escribir el código, llamá a `aprobarConCodigo(id, codigo)`. Con un código incorrecto lanza error ("Código incorrecto"): mostralo en el campo y dejá reintentar. Si va bien, devuelve `"procesando"`.
-3. Llamá a `consultarOperacion(id)` cada 1 o 2 segundos mientras siga `"procesando"` (en la simulación se liquida en la primera consulta). Termina en `"confirmada"` (mostrá la pantalla 3 y volvé a pedir saldos y movimientos) o `"fallida"`.
+1. **Aprobar** (`aprobar` o `aprobarEnvio`) devuelve `estado: "esperando_aprobacion"` con `aprobacionBelo`, que trae **todo lo que muestra la tarjeta de Belo, ya calculado**:
+   - `recibe` (`{ monto, moneda }`) y `descuenta` (`{ monto, moneda, origen }`). En USDC el monto va en centavos; en COLt, en unidades;
+   - `precio`: texto listo, por ejemplo `"1 USDC = 4.000 COLt"` (`null` en envíos);
+   - `destino`: solo en envíos, por ejemplo `"Mamá (belotag $marthab)"`;
+   - `comision`: `{ monto, moneda }` en envíos. En conversiones es `null` y `notaComision` dice `"Incluida en el precio"`;
+   - `link`, `venceEn` (15 minutos) y, **solo en la simulación**, `codigoDemo`.
+
+   Muestra: "Aprueba en Belo con el código que te llegó por correo", la tarjeta con esos datos, el link, una cuenta regresiva hasta `venceEn` y un campo para el código. En la demo, muestra `codigoDemo` como si fuera el correo (por ejemplo: "Correo de Belo: tu código es 482913"), marcado como simulado.
+2. Al escribir el código, llama a `aprobarConCodigo(id, codigo)`. Con un código incorrecto lanza error ("Código incorrecto"): muéstralo en el campo y deja reintentar. Si va bien, devuelve `"procesando"`.
+3. Llama a `consultarOperacion(id)` cada 1 o 2 segundos mientras siga `"procesando"` (en la simulación se liquida en la primera consulta). Termina en `"confirmada"` (muestra la pantalla 3 y vuelve a pedir saldos y movimientos) o `"fallida"`.
 4. Si pasan los 15 minutos sin código, `consultarOperacion` devuelve `"cancelada"` con la explicación "El link de aprobación de Belo venció…": no se movió nada.
 5. `consultarOperacion` devuelve `{ tipo: "propuesta", propuesta }` o `{ tipo: "envio", revision }`, según la operación.
+6. **Si Aprobar devuelve `"pendiente"` con montos nuevos:** la cotización de Belo venció y el precio cambió más de 2 %. La explicación lo dice ("La cotización de Belo cambió…"). Muestra los montos nuevos y deja que la persona apruebe de nuevo. Con un cambio de 2 % o menos, la cotización se renueva sola y se sigue al link.
+
+**Recargar sin perder el estado:** `obtenerPropuesta(id)` y `obtenerRevision(id)` son instantáneos (no llaman a la IA ni a Belo) y devuelven lo guardado, o `undefined` si no existe. Úsalos al volver a una pantalla o al recargar.
+
+**Textos:** todo va en tuteo neutro ("abre", "confirma", "¿lo apruebas?"), nunca voseo. Un test de la lógica falla si aparece voseo en plantillas, prompts, mocks o en este brief.
 
 **Lo simulado:** congelar la tarjeta y apartar impuestos y ahorro en alcancías no existen en el MCP actual de Belo. En la demo, congelar funciona como simulación; impuestos y ahorro quedan apartados en USDC y la traza lo dice. La conversión es USDC → **COLt** (el peso colombiano en Belo).
 

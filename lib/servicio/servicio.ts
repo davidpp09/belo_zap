@@ -132,6 +132,7 @@ export class ServicioBeloZap implements ApiBeloZap {
   async obtenerSaldos(): Promise<Saldos> { return leerSaldos(this.mcp); }
   async obtenerMovimientos(limite: number = LIMITE_MOVIMIENTOS_DEFECTO): Promise<Movimiento[]> { return leerMovimientos(this.mcp, limite); }
   async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> { return this.estado.propuestas[id] ? this.copia(id) : undefined; }
+  async obtenerRevision(id: string): Promise<RevisionEscudo | undefined> { const r = this.estado.revisiones[id]; return r ? structuredClone(r) : undefined; }
 
   colaFallos(): FalloEnCola[] { return structuredClone(this.estado.colaFallos); }
 

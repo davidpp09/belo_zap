@@ -11,6 +11,10 @@ const PROHIBIDO = [
   /rendimient/, /rentabilidad/, /ganancia/, /\bvas a ganar\b/, /\bganaras\b/, /\bintereses\b/,
   /va a (subir|bajar)/, /\b(subira|bajara)\b/, /conviene esperar/, /predic/, /garantiz/,
   /\bya (se )?(converti|convirti|envie|envio|transferi|transfirio|movi|movio)/,
+  // El cambio no se presenta como costo: nada de "de más", "pérdida" ni "ahorro" en el cambio.
+  /\bde mas\b/, /\bpagarias\b/, /perdid/, /\bperder\b/, /\bpierd/,
+  /ahorr\w*[^.]{0,30}\b(en|con|al) (el |la )?(cambio|conversion|convertir)\b/,
+  /\b(cambio|conversion|convertir)[^.]{0,30}\bahorr\w* (dinero|plata|usd|colt|\d)/,
 ];
 
 // Tono: se le habla a la persona ("Recibiste…", "te propongo…"), nunca de ella en tercera persona.
@@ -52,7 +56,7 @@ export function validarTextoIa(texto: string, permitidos: number[]): ValidacionT
   if (limpio.length > LARGO_MAX_TEXTO) return { ok: false, motivo: "texto demasiado largo" };
 
   const n = normalizar(limpio);
-  if (PROHIBIDO.some((r) => r.test(n))) return { ok: false, motivo: "promete rendimientos, predice el mercado o dice que ya movió dinero" };
+  if (PROHIBIDO.some((r) => r.test(n))) return { ok: false, motivo: "promete rendimientos, predice el mercado, presenta el cambio como costo o dice que ya movió dinero" };
 
   const ok = new Set(permitidos);
   for (const m of limpio.matchAll(RACHA_NUMERICA)) {

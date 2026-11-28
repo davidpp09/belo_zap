@@ -1,5 +1,5 @@
 // Flujo real de Belo en el servicio: aprobar → esperando_aprobacion (link + código) → procesando → confirmada.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import escenarios from "@/data/escenarios.json";
 import type { PropuestaReparto, ResultadoCobro } from "@/lib/contrato";
 import { almacenMemoria, type Almacen } from "@/lib/persistencia/almacen";
@@ -112,6 +112,52 @@ describe("envío: preview_transfer por BELOTAG → confirm_transfer → aprobaci
     expect(fin).toMatchObject({ tipo: "envio", revision: { estado: "confirmada" } });
     expect((await s.obtenerMovimientos(1))[0]).toMatchObject({ tipo: "envio", monto: 30000, contraparte: "Mamá (belotag $marthab)" });
     expect(await usdc(s)).toBe(51404 - 30000);
+  });
+});
+
+describe("aprobacionBelo trae los datos de la tarjeta de Belo, ya calculados", () => {
+  it("conversión: recibe COLt, descuenta USDC, precio legible y comisión incluida en el precio", async () => {
+    const s = crear();
+    const p = await propuestaDe(s.simularCobro(300000));
+    const e = await s.aprobar(p.id, p.llaveIdempotencia);
+    expect(e.aprobacionBelo).toMatchObject({
+      recibe: { monto: 4_800_000, moneda: "COLt" },
+      descuenta: { monto: 120000, moneda: "USDC", origen: "Tu saldo en USDC de Belo" },
+      precio: "1 USDC = 4.000 COLt",
+      destino: null,
+      comision: null,
+      notaComision: "Incluida en el precio",
+    });
+  });
+
+  it("envío: recibe y descuenta USDC, destino y comisión explícita; sin precio", async () => {
+    const s = crear();
+    const r = await s.revisarEnvio(escenarios.pedidoLegitimo.texto);
+    const e = await s.aprobarEnvio(r.id, r.llaveIdempotencia);
+    expect(e.aprobacionBelo).toMatchObject({
+      recibe: { monto: 30000, moneda: "USDC" },
+      descuenta: { monto: 30000, moneda: "USDC", origen: "Tu saldo en USDC de Belo" },
+      precio: null,
+      destino: "Mamá (belotag $marthab)",
+      comision: { monto: 0, moneda: "USDC" },
+      notaComision: null,
+    });
+  });
+});
+
+describe("lecturas instantáneas para recargar la UI", () => {
+  it("obtenerPropuesta y obtenerRevision devuelven lo guardado sin llamar a la IA, también tras recargar", async () => {
+    const almacen = almacenMemoria();
+    const ia = { nombre: "espia", interpretarPedido: vi.fn(async () => { throw new Error("no"); }), redactarExplicacion: vi.fn(async () => "x") };
+    const s1 = new ServicioBeloZap({ almacen, dormir: async () => {}, nuevaLlave: () => `idem_lect_${++n}` });
+    const p = await propuestaDe(s1.simularCobro(300000));
+    const r = await s1.revisarEnvio(escenarios.pedidoEstafa.texto);
+    const s2 = new ServicioBeloZap({ almacen, dormir: async () => {}, ia });
+    expect(await s2.obtenerPropuesta(p.id)).toEqual(p);
+    expect(await s2.obtenerRevision(r.id)).toEqual(r);
+    expect(await s2.obtenerRevision("esc_999")).toBeUndefined();
+    expect(ia.interpretarPedido).not.toHaveBeenCalled();
+    expect(ia.redactarExplicacion).not.toHaveBeenCalled();
   });
 });
 

@@ -3,19 +3,35 @@
   "llaveIdempotencia": "idem_esc_002",
   "estado": "esperando_aprobacion",
   "pedido": {
-    "textoOriginal": "Mandale 300 a mi mamá",
+    "textoOriginal": "Mándale 300 a mi mamá",
     "monto": 30000,
     "moneda": "USDC",
     "destino": "Mamá (belotag $marthab)",
     "destinoConHistorial": true
   },
   "senales": [],
-  "explicacion": "Listo, lo pedí en Belo. Para terminar, abrí el link de aprobación de Belo y confirmá con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.",
+  "explicacion": "Listo, lo pedí en Belo. Para terminar, abre el link de aprobación de Belo y confirma con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.",
   "puedeCongelarTarjeta": false,
   "aprobacionBelo": {
-    "transaccionId": "tx_003",
-    "link": "https://aprobar.belo-zap.test/tx_003",
+    "transaccionId": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+    "link": "https://aprobar.belo-zap.test/9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
     "venceEn": "2026-11-28T14:25:00.000Z",
-    "codigoDemo": "715204"
+    "codigoDemo": "715204",
+    "recibe": {
+      "monto": 30000,
+      "moneda": "USDC"
+    },
+    "descuenta": {
+      "monto": 30000,
+      "moneda": "USDC",
+      "origen": "Tu saldo en USDC de Belo"
+    },
+    "precio": null,
+    "destino": "Mamá (belotag $marthab)",
+    "comision": {
+      "monto": 0,
+      "moneda": "USDC"
+    },
+    "notaComision": null
   }
 }

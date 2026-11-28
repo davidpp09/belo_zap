@@ -25,3 +25,12 @@ describe("formatearColt: pesos enteros", () => {
     expect(formatearColt(120)).toBe("COLt 120");
   });
 });
+
+describe("formatearTasa: precio legible en es-CO", () => {
+  it("con y sin decimales", async () => {
+    const { formatearTasa } = await import("./formato");
+    expect(formatearTasa(4000)).toBe("4.000");
+    expect(formatearTasa(3987.55)).toBe("3.987,55");
+    expect(formatearTasa(19.92)).toBe("19,92");
+  });
+});

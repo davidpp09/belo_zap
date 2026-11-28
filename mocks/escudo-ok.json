@@ -3,7 +3,7 @@
   "llaveIdempotencia": "idem_esc_002",
   "estado": "pendiente",
   "pedido": {
-    "textoOriginal": "Mandale 300 a mi mamá",
+    "textoOriginal": "Mándale 300 a mi mamá",
     "monto": 30000,
     "moneda": "USDC",
     "destino": "Mamá (belotag $marthab)",

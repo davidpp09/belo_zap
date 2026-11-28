@@ -1,9 +1,9 @@
 // Estado completo de la app, serializable. Lo leído de localStorage es dato no confiable.
 import reglasDefault from "@/data/reglas.default.json";
-import type { AprobacionBelo, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
+import type { PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
 import { type SnapshotBelo, snapshotBeloVacio } from "@/lib/mcp/belo/snapshot";
-import type { CotizacionConversion } from "@/lib/mcp/tipos";
+import type { CotizacionConversion, CotizacionEnvio, LinkAprobacion, SolicitudBelo } from "@/lib/mcp/tipos";
 import type { Almacen } from "./almacen";
 
 export { CLAVE_ESTADO } from "./almacen";
@@ -16,7 +16,8 @@ export interface Ejecucion {
   intentos: number;
   detalle?: string;
   transaccionId?: string;      // id en Belo, para revalidar sin pedir otra vez
-  aprobacion?: AprobacionBelo; // link de aprobación de Belo
+  aprobacion?: LinkAprobacion; // link de aprobación de Belo
+  cotizacion?: SolicitudBelo & Partial<CotizacionEnvio>; // la cotización confirmada (envíos: recibe, débito, comisión)
 }
 
 export interface FalloEnCola {

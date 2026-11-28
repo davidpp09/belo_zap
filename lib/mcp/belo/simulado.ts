@@ -142,7 +142,7 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
     if (existente) return structuredClone(existente);
     const cot = this.s.cotizaciones[id];
     if (!cot || cot.tipo !== tipo) throw new Error(`No existe la cotización ${id}`);
-    if (this.ahora() > Date.parse(cot.expiresAt)) throw new Error("La cotización venció; pedí una nueva");
+    if (this.ahora() > Date.parse(cot.expiresAt)) throw new Error("La cotización venció; pide una nueva");
     const metadata = tipo === "swap" ? { ...cot.metadata, usdcDelta: String(cot.usdc), coltDelta: String(cot.colt) } : cot.metadata;
     const tx: T.TransaccionBelo = {
       id, type: tipo, status: "awaiting_approval", currency: "USDC", amount: centesimosATexto(Math.abs(cot.usdc)),

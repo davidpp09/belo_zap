@@ -21,15 +21,28 @@
   "tasaUsdColt": 4000,
   "fugaEvitada": 2700,
   "faltaParaGastos": 0,
-  "explicacion": "Listo, lo pedí en Belo. Para terminar, abrí el link de aprobación de Belo y confirmá con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.",
+  "explicacion": "Listo, lo pedí en Belo. Para terminar, abre el link de aprobación de Belo y confirma con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.",
   "evidencia": [
     "mov_041",
     "mov_038"
   ],
   "aprobacionBelo": {
-    "transaccionId": "tx_002",
-    "link": "https://aprobar.belo-zap.test/tx_002",
+    "transaccionId": "3f1c2a9e-8b7d-4c6e-9f10-2a3b4c5d6e7f",
+    "link": "https://aprobar.belo-zap.test/3f1c2a9e-8b7d-4c6e-9f10-2a3b4c5d6e7f",
     "venceEn": "2026-11-28T14:20:00.000Z",
-    "codigoDemo": "482913"
+    "codigoDemo": "482913",
+    "recibe": {
+      "monto": 4800000,
+      "moneda": "COLt"
+    },
+    "descuenta": {
+      "monto": 120000,
+      "moneda": "USDC",
+      "origen": "Tu saldo en USDC de Belo"
+    },
+    "precio": "1 USDC = 4.000 COLt",
+    "destino": null,
+    "comision": null,
+    "notaComision": "Incluida en el precio"
   }
 }
