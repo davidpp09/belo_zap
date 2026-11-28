@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" font-family="Manrope, Segoe UI, system-ui, sans-serif">
+  <rect width="1200" height="440" fill="#0f0b24"/>
+  <g transform="translate(80 50) scale(5)">
+    <path d="M25.7 1.5 20 8.7h4l-.9 5.4 5.7-7.2h-4l.9-5.4Z" fill="#35e0b0"/>
+    <rect x="6" y="14" width="36" height="30" rx="12" fill="#1a1438" stroke="#35e0b0" stroke-width="2.5"/>
+    <path d="M15 27q3-3.5 6 0M27 27q3-3.5 6 0" fill="none" stroke="#f2efff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 33q3 2.5 6 0" fill="none" stroke="#f2efff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="200" y="345" text-anchor="middle" font-size="34" font-weight="700" fill="#35e0b0">Tranquilo</text>
+  <text x="200" y="385" text-anchor="middle" font-size="22" fill="#a9a3c7">Todo en orden en tu cuenta</text>
+  <g transform="translate(480 50) scale(5)">
+    <path d="M25.7 1.5 20 8.7h4l-.9 5.4 5.7-7.2h-4l.9-5.4Z" fill="#7b5cff"/>
+    <rect x="6" y="14" width="36" height="30" rx="12" fill="#1a1438" stroke="#7b5cff" stroke-width="2.5"/>
+    <circle cx="19" cy="24.5" r="2.2" fill="#f2efff"/><circle cx="31" cy="24.5" r="2.2" fill="#f2efff"/><path d="M21 34h6" fill="none" stroke="#f2efff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="600" y="345" text-anchor="middle" font-size="34" font-weight="700" fill="#7b5cff">Pensando</text>
+  <text x="600" y="385" text-anchor="middle" font-size="22" fill="#a9a3c7">Revisa y redacta la explicación</text>
+  <g transform="translate(880 50) scale(5)">
+    <path d="M25.7 1.5 20 8.7h4l-.9 5.4 5.7-7.2h-4l.9-5.4Z" fill="#ff6b81"/>
+    <rect x="6" y="14" width="36" height="30" rx="12" fill="#1a1438" stroke="#ff6b81" stroke-width="2.5"/>
+    <path d="M14 22.5l5-2.5M34 22.5l-5-2.5" fill="none" stroke="#f2efff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="27.5" r="2.8" fill="#f2efff"/><circle cx="30" cy="27.5" r="2.8" fill="#f2efff"/><ellipse cx="24" cy="35.5" rx="2.2" ry="2.6" fill="#f2efff"/>
+  </g>
+  <text x="1000" y="345" text-anchor="middle" font-size="34" font-weight="700" fill="#ff6b81">Alerta</text>
+  <text x="1000" y="385" text-anchor="middle" font-size="22" fill="#a9a3c7">El escudo frenó un envío</text>
+</svg>
