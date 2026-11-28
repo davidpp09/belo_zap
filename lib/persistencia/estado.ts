@@ -28,6 +28,7 @@ export interface EstadoApp {
   movimientosNuevos: Movimiento[]; // los que se suman a data/ durante la sesión
   propuestas: Record<string, PropuestaReparto>;
   revisiones: Record<string, RevisionEscudo>;
+  revisionesCompletadas: string[]; // revisiones del escudo cuyo texto final ya está (IA o plantilla)
   ejecuciones: Record<string, Ejecucion>; // por llave de idempotencia
   colaFallos: FalloEnCola[];
   trazas: Record<string, PasoTraza[]>;
@@ -43,6 +44,7 @@ export function estadoInicial(): EstadoApp {
     movimientosNuevos: [],
     propuestas: {},
     revisiones: {},
+    revisionesCompletadas: [],
     ejecuciones: {},
     colaFallos: [],
     trazas: {},
@@ -80,6 +82,7 @@ export function cargarEstado(almacen: Almacen): EstadoApp {
       colaFallos: Array.isArray(e.colaFallos) ? e.colaFallos : [],
       propuestas: esObjeto(e.propuestas) ? e.propuestas : {},
       revisiones: esObjeto(e.revisiones) ? e.revisiones : {},
+      revisionesCompletadas: Array.isArray(e.revisionesCompletadas) ? e.revisionesCompletadas.filter((x) => typeof x === "string") : [],
       ejecuciones: esObjeto(e.ejecuciones) ? e.ejecuciones : {},
       trazas: esObjeto(e.trazas) ? e.trazas : {},
       rampHechas: esObjeto(e.rampHechas) ? e.rampHechas : {},

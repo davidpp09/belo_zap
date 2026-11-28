@@ -27,6 +27,10 @@ describe("máquina de estados", () => {
     expect(transicionar(op("creada"), "bloqueada").estado).toBe("bloqueada");
   });
 
+  it("el escudo puede bloquear algo pendiente antes de que se apruebe", () => {
+    expect(transicionar(op("pendiente"), "bloqueada").estado).toBe("bloqueada");
+  });
+
   it("desconocida se revalida a confirmada o fallida, nunca a cancelada", () => {
     expect(puedeTransicionar("desconocida", "confirmada")).toBe(true);
     expect(puedeTransicionar("desconocida", "fallida")).toBe(true);

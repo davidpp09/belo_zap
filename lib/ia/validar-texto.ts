@@ -13,6 +13,18 @@ const PROHIBIDO = [
   /\bya (se )?(converti|convirti|envie|envio|transferi|transfirio|movi|movio)/,
 ];
 
+// Tono: se le habla a la persona ("Recibiste…", "te propongo…"), nunca de ella en tercera persona.
+const TERCERA_PERSONA = [
+  /\bla propuesta (distribuye|propone|reparte|asigna|sugiere)\b/, /\b(se )?propone\b/,
+  /\bel usuario\b/, /\bla usuaria\b/, /\bla persona\b/, /\bel cliente\b/, /\bla clienta\b/,
+  /\bsu (cobro|cuenta|dinero|saldo|tarjeta|envio|pago)\b/, /\bsus (reglas|gastos|ahorros|impuestos)\b/,
+];
+const SEGUNDA_PERSONA = /\b(te|tu|tus|ti|contigo|recibiste|aprobaste|pediste|enviaste|tenes|tienes|queres|quieres|podes|puedes)\b/;
+
+function tonoValido(n: string): boolean {
+  return SEGUNDA_PERSONA.test(n) && !TERCERA_PERSONA.some((r) => r.test(n));
+}
+
 /** Números del texto en centésimos (USD 1.200 → 120000; 25 % → 2500). NaN si no se puede leer. */
 export function extraerNumeros(texto: string): number[] {
   const numeros: number[] = [];
@@ -49,5 +61,6 @@ export function validarTextoIa(texto: string, permitidos: number[]): ValidacionT
     if (Number.isNaN(valor)) return { ok: false, motivo: `número ilegible: ${m[0]}` };
     if (!ok.has(valor)) return { ok: false, motivo: `número no calculado: ${m[0]}` };
   }
+  if (!tonoValido(n)) return { ok: false, motivo: "no le habla a la persona en segunda persona" };
   return { ok: true };
 }

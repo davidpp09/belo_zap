@@ -2,7 +2,7 @@
 import escenarios from "@/data/escenarios.json";
 import type { ApiBeloZap, Centavos, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
-import { type DepsGranja, procesarCobro, procesarEnvio } from "@/lib/granja/orquestador";
+import { type DepsGranja, procesarCobro } from "@/lib/granja/orquestador";
 import type { ProveedorIa } from "@/lib/ia/tipos";
 import { McpSimulado } from "@/lib/mcp/simulado";
 import { RegistroIdempotente } from "@/lib/operaciones/idempotencia";
@@ -11,9 +11,8 @@ import { cargarEstado, type EstadoApp, type Ejecucion, type FalloEnCola, guardar
 import { ejecutarAprobacion, aplicarEjecucion } from "./aprobacion";
 import { cancelar } from "./cancelacion";
 import { LIMITE_MOVIMIENTOS_DEFECTO, ultimosMovimientos, validarLimite } from "./movimientos";
+import { GestorRevisiones } from "./revisiones";
 import { armarSaldos } from "./saldos";
-
-const LARGO_MAXIMO_PEDIDO = 500;
 
 export interface OpcionesServicio {
   almacen: Almacen;
@@ -26,12 +25,14 @@ export class ServicioBeloZap implements ApiBeloZap {
   readonly mcp: McpSimulado;
   private estado: EstadoApp;
   private readonly registro: RegistroIdempotente<Ejecucion>;
+  private readonly revisiones: GestorRevisiones;
 
   constructor(private readonly op: OpcionesServicio) {
     this.estado = cargarEstado(op.almacen);
     const { movimientosNuevos, tarjetaCongelada, rampHechas } = this.estado;
     this.mcp = new McpSimulado({ movimientosNuevos, tarjetaCongelada, rampHechas });
     this.registro = new RegistroIdempotente(this.estado.ejecuciones);
+    this.revisiones = new GestorRevisiones({ estado: () => this.estado, deps: () => this.deps(), guardar: () => this.guardar() });
   }
 
   async obtenerReglas(): Promise<Reglas> {
@@ -95,13 +96,14 @@ export class ServicioBeloZap implements ApiBeloZap {
     return this.proponer(anterior.cobro.id);
   }
 
+  /** Responde al instante con la decisión de las reglas (la alerta no espera a la IA). */
   async revisarEnvio(texto: string): Promise<RevisionEscudo> {
-    if (typeof texto !== "string" || texto.trim() === "") throw new Error("El pedido está vacío");
-    const { revision, traza } = await procesarEnvio(texto.slice(0, LARGO_MAXIMO_PEDIDO), this.deps());
-    this.estado.revisiones[revision.id] = revision;
-    this.estado.trazas[revision.id] = traza;
-    this.guardar();
-    return structuredClone(revision);
+    return this.revisiones.revisar(texto);
+  }
+
+  /** La misma revisión con el texto final: el de la IA si el Shadow lo valida, o la plantilla. */
+  async completarRevision(revisionId: string): Promise<RevisionEscudo> {
+    return this.revisiones.completar(revisionId);
   }
 
   async congelarTarjeta(): Promise<{ congelada: boolean }> {

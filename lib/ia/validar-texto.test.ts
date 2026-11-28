@@ -49,6 +49,29 @@ describe("validarTextoIa: el Shadow revisa el texto de la IA", () => {
     expect(validarTextoIa("Ya convertí USD 1.200 por vos.", permitidos).ok).toBe(false);
   });
 
+  it("exige segunda persona: rechaza el texto en tercera persona que devolvió la IA real", () => {
+    const real = "La propuesta distribuye el cobro de USD 3.000: USD 750 para impuestos y USD 450 para ahorro. " +
+      "También propone convertir USD 1.200 a pesos y dejar USD 600 libres.";
+    const r = validarTextoIa(real, permitidos);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toMatch(/segunda persona/);
+  });
+
+  it("rechaza hablar de la persona o el usuario en tercera persona", () => {
+    expect(validarTextoIa("El usuario recibió USD 3.000.", permitidos).ok).toBe(false);
+    expect(validarTextoIa("Su cobro de USD 3.000 ya llegó; recibiste todo.", permitidos).ok).toBe(false);
+  });
+
+  it("acepta el tono del PRD: 'Recibiste…', 'te propongo…'", () => {
+    const prd = "Recibiste USD 3.000. Según tus reglas, USD 750 quedan para impuestos y USD 450 de ahorro. " +
+      "Te propongo convertir solo USD 1.200 a pesos; USD 600 quedan libres en USDC.";
+    expect(validarTextoIa(prd, permitidos)).toEqual({ ok: true });
+  });
+
+  it("acepta un texto del escudo en segunda persona", () => {
+    expect(validarTextoIa("Frené este envío: rompe 2 de tus reglas y no se movió nada.", [200])).toEqual({ ok: true });
+  });
+
   it("rechaza textos vacíos o demasiado largos", () => {
     expect(validarTextoIa("   ", permitidos).ok).toBe(false);
     expect(validarTextoIa("a".repeat(801), permitidos).ok).toBe(false);
