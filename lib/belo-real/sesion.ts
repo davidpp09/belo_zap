@@ -15,7 +15,7 @@ export interface SesionBelo {
 }
 
 /** %LOCALAPPDATA%/belo-zap/sesion.json en Windows; ~/.local/share/belo-zap/sesion.json en Mac o Linux. */
-export function rutaSesion(env: NodeJS.ProcessEnv = process.env, inicio: string = homedir()): string {
+export function rutaSesion(env: Record<string, string | undefined> = process.env, inicio: string = homedir()): string {
   const base = env.LOCALAPPDATA || path.join(inicio, ".local", "share");
   return path.join(base, "belo-zap", "sesion.json");
 }
