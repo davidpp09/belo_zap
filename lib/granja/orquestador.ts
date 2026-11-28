@@ -1,6 +1,6 @@
 // Orquestador: recibe el evento, arma el plan y pasa por Explorer → Shadow → Juez.
 // La IA (opcional) solo interpreta y redacta; los números y las decisiones salen del código.
-import type { Movimiento, PasoTraza, PropuestaReparto, Reglas } from "@/lib/contrato";
+import type { Centavos, Movimiento, PasoTraza, PropuestaReparto, Reglas } from "@/lib/contrato";
 import { convertirEnColt } from "@/lib/dinero/conversion";
 import { formatearUsd as usd } from "@/lib/dinero/formato";
 import { calcularReparto } from "@/lib/dinero/reparto";
@@ -22,6 +22,7 @@ export interface DepsGranja {
   nuevaLlave: () => string;
   explorar?: typeof explorarCobro; // inyectable para probar al Shadow
   ia?: ProveedorIa;                 // opcional: sin IA se usan el parser y las plantillas
+  aporteMeta?: { metaId: string; monto: Centavos }; // Metas: lo que se propone apartar de este cobro (sale de lo libre)
 }
 
 export { procesarEnvio } from "./envio";
@@ -67,7 +68,7 @@ export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promi
   const v = verificarCobro(h, await d.mcp.movimientos());
   traza.push({ agente: "shadow", accion: v.ok ? "Recalcula contra la fuente: coincide" : v.senales.map((s) => s.detalle).join(" "), resultado: v.ok ? "ok" : "riesgo" });
 
-  const reparto = calcularReparto(h.cobro.monto, h.cubiertoMes, d.reglas);
+  const reparto = calcularReparto(h.cobro.monto, h.cubiertoMes, d.reglas, d.aporteMeta?.monto ?? 0);
   const decision = juzgarCobro(v, reparto);
 
   if (decision.decision === "escalar") {
@@ -87,7 +88,8 @@ export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promi
     llaveIdempotencia: d.nuevaLlave(),
     estado: "creada" as const,
     cobro: h.cobro,
-    reparto: { impuestos: reparto.impuestos, ahorro: reparto.ahorro, convertir: reparto.convertir, libre: reparto.libre, meta: 0 },
+    reparto: { impuestos: reparto.impuestos, ahorro: reparto.ahorro, convertir: reparto.convertir, meta: reparto.meta, libre: reparto.libre },
+    ...(reparto.meta > 0 && d.aporteMeta ? { metaId: d.aporteMeta.metaId } : {}),
     convertirEnColt: cotizacion?.recibeColt ?? convertirEnColt(reparto.convertir, tasa),
     origenCotizacion: "simulada" as const, // el servicio la marca "real" si el precio salió de Belo
     tasaUsdColt: tasa,

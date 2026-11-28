@@ -16,7 +16,7 @@ const pct = (n: number) => `${String(n).replace(".", ",")} %`;
 export function permitidosPropuesta(p: BasePropuesta, r: Reglas): number[] {
   const { impuestos, ahorro, convertir, libre } = p.reparto;
   return [
-    p.cobro.monto, impuestos, ahorro, convertir, libre, p.cobro.monto - convertir, p.faltaParaGastos,
+    p.cobro.monto, impuestos, ahorro, convertir, libre, p.reparto.meta, p.cobro.monto - convertir, p.faltaParaGastos,
     p.convertirEnColt * 100, p.tasaUsdColt * 100,
     pctABps(r.impuestosPct), pctABps(r.ahorroPct), pctABps(r.spreadSimuladoPct),
   ];
@@ -33,6 +33,7 @@ export function hechosPropuesta(p: BasePropuesta, r: Reglas): Record<string, str
     estado: "propuesta pendiente de aprobación; todavía no se movió dinero",
   };
   if (p.faltaParaGastos > 0) h.falta_para_gastos_del_mes = usd(p.faltaParaGastos);
+  if (p.reparto.meta > 0) h.aparta_para_tu_meta = `${usd(p.reparto.meta)} (queda en USDC en la cuenta de Belo Zap, simulada)`;
   return h;
 }
 

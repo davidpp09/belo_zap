@@ -16,6 +16,7 @@ export function explicarPropuesta(p: Pick<PropuestaReparto, "cobro" | "reparto" 
   } else {
     partes.push(`Te propongo convertir solo ${usd(convertir)} a COLt para tus gastos del mes; ${usd(libre)} quedan libres en USDC.`);
   }
+  if (p.reparto.meta > 0) partes.push(`De lo que sobra, ${usd(p.reparto.meta)} van a tu meta, en tu cuenta de Belo Zap (USDC, simulada).`);
   if (p.faltaParaGastos > 0) partes.push(`Ojo: faltan ${usd(p.faltaParaGastos)} para tus gastos del mes.`);
   // Un hecho, no un costo: lo que no se convierte sigue en dólares en Belo. (fugaEvitada no se muestra.)
   const sigueEnDolares = p.cobro.monto - convertir;
@@ -28,7 +29,9 @@ export function explicarConfirmada(p: PropuestaReparto): string {
     ? `Se convirtieron ${usd(p.reparto.convertir)} y recibiste ${formatearColt(p.convertirEnColt)}.`
     : "No hizo falta convertir nada.";
   return `Listo: aprobaste el reparto de tu cobro de ${usd(p.cobro.monto)}. ${conversion} ` +
-    `${usd(p.reparto.impuestos)} quedan para impuestos, ${usd(p.reparto.ahorro)} de ahorro y ${usd(p.reparto.libre)} libres, todo en USDC.`;
+    `${usd(p.reparto.impuestos)} quedan para impuestos, ${usd(p.reparto.ahorro)} de ahorro` +
+    (p.reparto.meta > 0 ? `, ${usd(p.reparto.meta)} para tu meta` : "") +
+    ` y ${usd(p.reparto.libre)} libres, todo en USDC.`;
 }
 
 export const explicarDesconocida = () =>
