@@ -14,7 +14,7 @@ Fuente: guía "belo para agentes: cómo conectar el MCP (hackathon 27/11)" y el 
 2. El agente confirma (`belo_confirm_*` con `transactionId` = el `id` del preview). La transacción queda en `awaiting_approval` con un **link de aprobación de Belo**.
 3. La persona abre el link: ve destino, monto y comisión, y confirma con un **código que le llega por correo**.
 4. Estado: `awaiting_approval` → `pending` → `success` | `failed` (se consulta con `belo_get_transaction`).
-5. El link vence a los **15 minutos** y la cotización se actualiza sola.
+5. El link vence a los **15 minutos**. La cotización es otra cosa: su precio se renueva cada ~30 s (ver "Respuesta de `belo_preview_swap`").
 
 ## Herramientas (18)
 ### Lectura
@@ -35,7 +35,7 @@ Fuente: guía "belo para agentes: cómo conectar el MCP (hackathon 27/11)" y el 
 ### Cotizaciones (no mueven dinero)
 | Herramienta | Parámetros | Devuelve |
 |---|---|---|
-| `belo_preview_swap` | `pairCode`* (ej. `USDT/ARGt`), `type`* (BUY o SELL), `quoteCurrency`*, `quoteAmount`* | `id`, `price`, montos y `expiresAt` |
+| `belo_preview_swap` | `pairCode`* (cripto/base primero, ej. `USDC/MEXt`), `type`* (BUY o SELL), `quoteCurrency`*, `quoteAmount`* | `id`, `status`, `pairCode`, `type`, `price`, `baseAmount`, `quoteAmount`, `expiresAt` (sin `fee`; ver abajo) |
 | `belo_preview_transfer` | `address`*, `addressType`* (on-chain, CVU, CBU, ALIAS, QR, BELOTAG, EMAIL, USER, DEPAY_QR), `currency`*, `quoteAmount`*, `quoteCurrency` | `id`, `amount` que recibe el destino, `fee`, `exchangeRate`, `expiresAt` y `debits` |
 | `belo_preview_pix_payout` | `address`*, `amount`* (BRL) | `id`, `brlAmount`, `recipientName`, `fee`, `exchangeRate`, `expiresAt` y `debits` |
 
@@ -46,6 +46,24 @@ Fuente: guía "belo para agentes: cómo conectar el MCP (hackathon 27/11)" y el 
 | `belo_confirm_transfer` | `transactionId`*, `waitForApproval` |
 | `belo_confirm_pix_payout` | `transactionId`*, `waitForApproval` |
 | `belo_accept_pix_payout_terms` | `acceptedTerms`* (`true`), `requestId`, `waitForApproval` |
+
+### Respuesta de `belo_preview_swap` (observado el 28 nov 2026)
+Pedido: `pairCode: "USDC/MEXt"`, `type: "BUY"`, `quoteCurrency: "MEXt"`, `quoteAmount: "20"`. Respuesta exacta:
+
+```json
+{"id":"<uuid>","status":"pending","pairCode":"USDC/MEXt","type":"BUY","price":"19.916675211363169772","baseAmount":"1.004183","quoteAmount":"20","expiresAt":"<ISO>"}
+```
+
+- **`pairCode`:** primero la cripto (la base) y después la moneda local: `USDC/MEXt`.
+- **`type: BUY`:** comprar la base (USDC) pagando con la moneda local. `quoteCurrency` es la moneda en la que va `quoteAmount` (acá, MEXt).
+- **`price`:** moneda local por 1 USDC, con muchos decimales (18). **Se renueva cada ~30 s.**
+- **Montos:** `quoteAmount` es lo pedido, tal como se envió (`"20"`). `baseAmount` es la otra punta, en USDC con 6 decimales: `baseAmount = quoteAmount / price` (20 / 19,9167 = 1,004183).
+- **Sin `fee`:** la comisión parece incluida en el precio.
+- **`status: "pending"`:** es el estado de la cotización, no de una transacción. El `id` es un uuid y es el `transactionId` para `belo_confirm_swap`.
+- **Para Andrea:** `pairCode: "USDC/COLt"`, `type: "SELL"`, `quoteCurrency: "USDC"`, `quoteAmount` = USDC que vende. **Supuesto (no observado):** `baseAmount` es lo que recibe en COLt (`quoteAmount × price`), por simetría con el BUY.
+- **En Belo Zap:**
+  - El simulador devuelve esta misma forma (uuid, `status`, `price` con 18 decimales, sin `fee`) y la cotización vence a los 30 s; el link de aprobación, a los 15 min. Soporta el SELL de Andrea y el BUY observado.
+  - El adaptador lee los decimales en forma exacta (BigInt): la tasa de la estimación se redondea a 2 decimales y lo que se recibe sale de `baseAmount`, en COLt enteros.
 
 ### Errores (observado el 28 nov 2026)
 - **`belo_preview_swap` sin saldo:** el preview **valida el saldo antes de cotizar** y responde un error de **texto plano (no JSON)** en tres partes:
@@ -71,7 +89,7 @@ Desde el 28 nov, `lib/mcp/belo/simulado.ts` imita estas herramientas con sus nom
 | `saldos()` | `belo_get_balances` | Imitado. Se ignoran `yield` y `earned` (CNV) |
 | `movimientos()` | `belo_list_transactions` (paginado) | Imitado |
 | `contactos()` | `belo_list_contacts` | Imitado |
-| `tasaUsdColt()`, `pedirConversion()` | `belo_preview_swap` (`USDC/COLt`, SELL) | Imitado |
+| `tasaUsdColt()`, `pedirConversion()` | `belo_preview_swap` (`USDC/COLt`, SELL, `quoteCurrency: USDC`) | Imitado con la forma exacta observada |
 | `pedirEnvio()` | `belo_preview_transfer` (BELOTAG o EMAIL) | Imitado |
 | `confirmar()` | `belo_confirm_swap` / `belo_confirm_transfer` → `awaiting_approval` | Imitado, con vencimiento de 15 min |
 | `consultar()` | `belo_get_transaction` → `pending` / `success` / `failed` | Imitado |
@@ -80,7 +98,7 @@ Desde el 28 nov, `lib/mcp/belo/simulado.ts` imita estas herramientas con sus nom
 | `congelarTarjetaSimulado()` | **No existe en el MCP actual** | **Simulado** (`simulado_congelar_tarjeta`) |
 | Apartar impuestos y ahorro | **Alcancías: solo lectura** (`belo_list_vaults`, `belo_get_vault`). No hay herramienta para crear ni mover a alcancías | **Simulado:** quedan en USDC y la traza lo dice |
 
-Campos no documentados en la guía (los montos del swap: `baseAmount`, `quoteAmount`; `failureReason`) siguen un nombre supuesto. Hay que verificarlos contra el MCP real antes de conectarlo.
+Los montos del swap (`baseAmount`, `quoteAmount`) ya están confirmados con la respuesta observada. Queda por verificar contra el MCP real: `failureReason` (nombre supuesto), qué es `baseAmount` en un SELL con `quoteCurrency: USDC` y la forma de los errores de `belo_preview_transfer`.
 
 ## Implicancias para Belo Zap
 - La conversión de Andrea es real en el MCP: USDC → **COLt**.

@@ -1,7 +1,7 @@
 // Adaptador: traduce las herramientas del MCP de Belo (texto, tipos de Belo) al dominio de Belo Zap.
 // Para pasar al MCP real basta con darle un cliente real que implemente ClienteBelo.
 import type { Centavos, Movimiento } from "@/lib/contrato";
-import { centesimosATexto, textoACentesimos, textoAColt } from "./belo/decimales";
+import { centesimosATexto, precioATasa, textoACentesimos, textoAColt } from "./belo/decimales";
 import type { ClienteBelo, ContactoApi, ExtrasSimulados, TransaccionBelo } from "./belo/tipos";
 import { ErrorNegocioBelo, traducirErrorBelo } from "./errores";
 import type { ContactoBelo, CotizacionConversion, EstadoBelo, McpBelo, RespuestaSaldos, SolicitudBelo } from "./tipos";
@@ -89,7 +89,7 @@ export class AdaptadorBelo implements McpBelo {
   async tasaUsdColt(): Promise<number> {
     try {
       const q = await this.api.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "1.00" });
-      return (this.ultimaTasa = textoACentesimos(q.price) / 100);
+      return (this.ultimaTasa = precioATasa(q.price));
     } catch (e) {
       if (e instanceof ErrorNegocioBelo && e.codigo === "insufficient_funds" && this.ultimaTasa !== undefined) return this.ultimaTasa;
       throw e;
@@ -98,7 +98,7 @@ export class AdaptadorBelo implements McpBelo {
 
   async pedirConversion(montoUsd: Centavos): Promise<CotizacionConversion> {
     const q = await this.api.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: centesimosATexto(montoUsd) });
-    this.ultimaTasa = textoACentesimos(q.price) / 100;
+    this.ultimaTasa = precioATasa(q.price);
     return { transaccionId: q.id, venceEn: q.expiresAt, tasa: this.ultimaTasa, recibeColt: textoAColt(q.baseAmount) };
   }
 

@@ -2,13 +2,12 @@
 import type { TransaccionBelo } from "./tipos";
 
 export interface Cotizacion {
-  id: string;
+  id: string;                        // uuid, como el real
   tipo: "swap" | "transfer";
-  montoUsdc: number;      // centésimos de USDC que salen
-  expiresAt: string;
-  baseAmount?: string;    // swap: COLt que entran (texto)
-  address?: string;       // transfer
-  addressType?: string;   // transfer
+  expiresAt: string;                 // ~30 s después de cotizar
+  usdc: number;                      // delta en centésimos de USDC al liquidarse (negativo si sale)
+  colt: number;                      // delta en centésimos de COLt al liquidarse
+  metadata: Record<string, string>;  // swap: pairCode, type, price, baseAmount, quoteAmount · transfer: address, addressType
 }
 
 export interface SnapshotBelo {
@@ -16,7 +15,7 @@ export interface SnapshotBelo {
   cotizaciones: Record<string, Cotizacion>;
   codigos: Record<string, string>;         // código del "correo" por transacción (solo simulación)
   tarjetaCongelada: boolean;
-  contador: number;                        // para ids tx_001, tx_002…
+  contador: number;                        // reservado (los ids ahora son uuid)
 }
 
 export const snapshotBeloVacio = (): SnapshotBelo => ({

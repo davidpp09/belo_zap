@@ -1,13 +1,13 @@
 // Simulación del MCP real de Belo: mismas herramientas, formas y flujo de aprobación. Nada de dinero real.
-// preview → confirm → awaiting_approval (link + código por correo, vence en 15 min) → pending → success | failed
+// preview (vence en ~30 s) → confirm → awaiting_approval (link + código por correo, vence en 15 min) → pending → success | failed
 import saldos from "@/data/account.balances.json";
 import escenarios from "@/data/escenarios.json";
-import fx from "@/data/exchange.fx.json";
 import type { Centavos, Movimiento } from "@/lib/contrato";
 import { asegurarEntero } from "@/lib/dinero/centavos";
 import { normalizar } from "@/lib/escudo/texto";
 import { ErrorConexion } from "@/lib/operaciones/reintentos";
 import { CONTACTOS, TRANSACCIONES_BASE } from "./datos";
+import { calcularSwap, codigoAleatorio, deltaUsdc, PRECIO_TEXTO, VIGENCIA_COTIZACION_MS, VIGENCIA_LINK_MS } from "./cotizaciones";
 import { centesimosATexto, textoACentesimos } from "./decimales";
 import { sinSaldo } from "./errores";
 import { type SnapshotBelo, snapshotBeloVacio, type Cotizacion } from "./snapshot";
@@ -19,11 +19,8 @@ export type Falla = "antes" | "despues";
 const USDC_BASE = saldos.saldos.find((s) => s.moneda === "USDC")?.disponible ?? 0;
 const COLT_BASE = (saldos.saldos.find((s) => s.moneda === "COLt")?.disponible ?? 0) * 100; // en centésimos
 const FECHA_DEMO = Date.parse(escenarios.cobroDemo.fecha);
-const VIGENCIA_MS = 15 * 60 * 1000;
 const PASO_MS = 5 * 60 * 1000;
-const PRECIO = fx.tasa;
 
-const codigoAleatorio = () => String(Math.floor(100000 + Math.random() * 900000));
 
 export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
   readonly llamadas: string[] = [];
@@ -56,11 +53,9 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
 
   async belo_get_balances(): Promise<T.RespuestaBalances> {
     this.llamadas.push("belo_get_balances");
-    const colt = this.exitosas().filter((t) => t.type === "swap" && t.metadata.baseAmount)
-      .reduce((s, t) => s + textoACentesimos(t.metadata.baseAmount), COLT_BASE);
     const ultima = this.s.transacciones.filter((t) => t.status === "success").at(-1)?.createdAt;
     return {
-      balances: [{ currency: "USDC", amount: centesimosATexto(this.saldoUsdc()) }, { currency: "COLt", amount: centesimosATexto(colt) }],
+      balances: [{ currency: "USDC", amount: centesimosATexto(this.saldoUsdc()) }, { currency: "COLt", amount: centesimosATexto(this.saldoColt()) }],
       yield: { rate: "0.00" }, earned: { total: "0.00", today: "0.00", month: "0.00" },
       updatedAt: ultima && ultima > saldos.actualizado ? ultima : saldos.actualizado,
     };
@@ -96,13 +91,12 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
 
   async belo_preview_swap(p: { pairCode: string; type: "BUY" | "SELL"; quoteCurrency: string; quoteAmount: string }): Promise<T.CotizacionSwap> {
     this.llamadas.push("belo_preview_swap");
-    if (p.pairCode !== "USDC/COLt" || p.type !== "SELL" || p.quoteCurrency !== "USDC") throw new Error(`Par no soportado en la simulación: ${p.pairCode} ${p.type}`);
-    const monto = this.validarMonto(p.quoteAmount);
-    const cot = this.nuevaCotizacion({ tipo: "swap", montoUsdc: monto, baseAmount: centesimosATexto(monto * PRECIO) });
-    return {
-      id: cot.id, pairCode: p.pairCode, type: p.type, price: centesimosATexto(PRECIO * 100), quoteCurrency: "USDC",
-      quoteAmount: centesimosATexto(monto), baseCurrency: "COLt", baseAmount: cot.baseAmount ?? "0.00", expiresAt: cot.expiresAt,
-    };
+    const c = calcularSwap(p);
+    if (c.monto > (c.debita === "USDC" ? this.saldoUsdc() : this.saldoColt())) throw sinSaldo(); // valida antes de cotizar
+    const metadata = { pairCode: p.pairCode, type: p.type, price: PRECIO_TEXTO, baseAmount: c.baseAmount, quoteAmount: p.quoteAmount };
+    const cot = this.nuevaCotizacion({ tipo: "swap", usdc: c.usdc, colt: c.colt, metadata });
+    // Forma exacta observada: sin fee, sin baseCurrency ni quoteCurrency, status "pending" y price con 18 decimales
+    return { id: cot.id, status: "pending", pairCode: p.pairCode, type: p.type, price: PRECIO_TEXTO, baseAmount: c.baseAmount, quoteAmount: p.quoteAmount, expiresAt: cot.expiresAt };
   }
 
   async belo_preview_transfer(p: { address: string; addressType: T.TipoDireccion; currency: string; quoteAmount: string }): Promise<T.CotizacionTransfer> {
@@ -110,7 +104,7 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
     if (!TIPOS_DIRECCION.includes(p.addressType)) throw new Error(`addressType inválido: ${p.addressType}`);
     if (p.currency !== "USDC") throw new Error(`Moneda no soportada en la simulación: ${p.currency}`);
     const monto = this.validarMonto(p.quoteAmount);
-    const cot = this.nuevaCotizacion({ tipo: "transfer", montoUsdc: monto, address: p.address, addressType: p.addressType });
+    const cot = this.nuevaCotizacion({ tipo: "transfer", usdc: -monto, colt: 0, metadata: { address: p.address, addressType: p.addressType } });
     const texto = centesimosATexto(monto);
     return { id: cot.id, amount: texto, fee: "0.00", exchangeRate: "1.00", expiresAt: cot.expiresAt, debits: [{ currency: "USDC", amount: texto }] };
   }
@@ -146,13 +140,11 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
     const cot = this.s.cotizaciones[id];
     if (!cot || cot.tipo !== tipo) throw new Error(`No existe la cotización ${id}`);
     if (this.ahora() > Date.parse(cot.expiresAt)) throw new Error("La cotización venció; pedí una nueva");
-    const metadata: Record<string, string> = tipo === "swap"
-      ? { pairCode: "USDC/COLt", baseCurrency: "COLt", baseAmount: cot.baseAmount ?? "0.00" }
-      : { address: cot.address ?? "", addressType: cot.addressType ?? "" };
+    const metadata = tipo === "swap" ? { ...cot.metadata, usdcDelta: String(cot.usdc), coltDelta: String(cot.colt) } : cot.metadata;
     const tx: T.TransaccionBelo = {
-      id, type: tipo, status: "awaiting_approval", currency: "USDC", amount: centesimosATexto(cot.montoUsdc),
+      id, type: tipo, status: "awaiting_approval", currency: "USDC", amount: centesimosATexto(Math.abs(cot.usdc)),
       createdAt: new Date(this.ahora()).toISOString(), metadata,
-      approval: { url: `https://aprobar.belo-zap.test/${id}`, expiresAt: new Date(this.ahora() + VIGENCIA_MS).toISOString() },
+      approval: { url: `https://aprobar.belo-zap.test/${id}`, expiresAt: new Date(this.ahora() + VIGENCIA_LINK_MS).toISOString() },
     };
     this.s.transacciones.push(tx);
     this.s.codigos[id] = this.generarCodigo();
@@ -166,7 +158,7 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
       tx.status = "failed";
       tx.failureReason = "approval_expired";
     } else if (tx.status === "pending" && liquidar) {
-      if (textoACentesimos(tx.amount) > this.saldoUsdc()) {
+      if (!this.alcanza(tx)) {
         tx.status = "failed";
         tx.failureReason = "insufficient_funds";
       } else {
@@ -176,8 +168,7 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
     }
   }
   private nuevaCotizacion(c: Omit<Cotizacion, "id" | "expiresAt">): Cotizacion {
-    this.s.contador += 1;
-    const cot = { ...c, id: `tx_${String(this.s.contador).padStart(3, "0")}`, expiresAt: new Date(this.ahora() + VIGENCIA_MS).toISOString() };
+    const cot = { ...c, id: crypto.randomUUID(), expiresAt: new Date(this.ahora() + VIGENCIA_COTIZACION_MS).toISOString() };
     this.s.cotizaciones[cot.id] = cot;
     return cot;
   }
@@ -189,7 +180,16 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
   }
   private exitosas() { return this.s.transacciones.filter((t) => t.status === "success"); }
   private saldoUsdc(): number {
-    return this.exitosas().reduce((s, t) => s + (t.type === "deposit" ? 1 : -1) * textoACentesimos(t.amount), USDC_BASE);
+    return this.exitosas().reduce((s, t) => s + deltaUsdc(t), USDC_BASE);
+  }
+  private saldoColt(): number {
+    return this.exitosas().reduce((s, t) => s + Number(t.metadata.coltDelta ?? 0), COLT_BASE);
+  }
+  /** ¿Alcanza el saldo para liquidar? Se revisa la moneda que sale. */
+  private alcanza(tx: T.TransaccionBelo): boolean {
+    const usdc = deltaUsdc(tx);
+    const colt = Number(tx.metadata.coltDelta ?? 0);
+    return (usdc >= 0 || -usdc <= this.saldoUsdc()) && (colt >= 0 || -colt <= this.saldoColt());
   }
 
   private siguienteFecha(): string {

@@ -32,15 +32,19 @@ export interface RespuestaBalances {
   updatedAt: string;
 }
 
+/**
+ * Respuesta de belo_preview_swap, con la forma exacta observada (28 nov 2026). No trae fee: la comisión va en el precio.
+ * Ej.: {"id":"<uuid>","status":"pending","pairCode":"USDC/MEXt","type":"BUY","price":"19.916675211363169772",
+ *       "baseAmount":"1.004183","quoteAmount":"20","expiresAt":"<ISO>"}
+ */
 export interface CotizacionSwap {
-  id: string;
-  pairCode: string;
-  type: "BUY" | "SELL";
-  price: string;
-  quoteCurrency: string;
-  quoteAmount: string;
-  baseCurrency: string;
-  baseAmount: string;
+  id: string;            // uuid
+  status: "pending";     // estado de la cotización (no de una transacción)
+  pairCode: string;      // BASE/LOCAL, p. ej. "USDC/COLt"
+  type: "BUY" | "SELL";  // BUY = comprar la base pagando con la moneda local
+  price: string;         // moneda local por 1 unidad de la base, con muchos decimales; se renueva cada ~30 s
+  baseAmount: string;    // la otra punta (BUY: base que recibo = quoteAmount / price)
+  quoteAmount: string;   // lo pedido, en quoteCurrency, tal como se envió
   expiresAt: string;
 }
 
