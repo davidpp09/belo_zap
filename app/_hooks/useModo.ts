@@ -1,8 +1,11 @@
-import type { ModoConexion } from "@/lib/contrato";
 import { useCarga } from "./useCarga";
 
-/** El modo de conexión, o null mientras carga o si falló la consulta (se trata como simulado). */
-export function useModo(): ModoConexion | null {
+export type EstadoModo = "cargando" | "real" | "simulado";
+
+/** Si la consulta del modo falla, se trata como simulado: es lo que hace la lógica al caer al simulador. */
+export function useModo(): EstadoModo {
   const { carga } = useCarga((servicio) => servicio.obtenerModo(), "modo");
-  return carga.estado === "listo" ? carga.datos : null;
+  if (carga.estado === "cargando") return "cargando";
+  if (carga.estado === "error") return "simulado";
+  return carga.datos.modo;
 }

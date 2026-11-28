@@ -78,7 +78,8 @@ export default function Propuesta() {
               aprobando={aprobacion.enCurso}
               rechazando={rechazo.enCurso}
               error={aprobacion.error ?? rechazo.error}
-              soloCotizacion={modo?.modo === "real"}
+              modo={modo}
+              origen={carga.datos.origenCotizacion}
             />
           ) : (
             <ResultadoPropuesta

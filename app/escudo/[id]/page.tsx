@@ -86,7 +86,7 @@ export default function Escudo() {
             aprobando={aprobacion.enCurso}
             rechazando={rechazo.enCurso}
             error={aprobacion.error ?? rechazo.error}
-            soloCotizacion={modo?.modo === "real"}
+            modo={modo}
           />
         )}
 

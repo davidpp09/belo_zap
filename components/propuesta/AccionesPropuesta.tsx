@@ -1,4 +1,6 @@
-import { AvisoSoloCotizacion } from "@/components/ui/AvisoSoloCotizacion";
+import type { OrigenPrecio } from "@/lib/contrato";
+import type { EstadoModo } from "@/app/_hooks/useModo";
+import { AprobarSegunModo } from "@/components/ui/AprobarSegunModo";
 import { Boton } from "@/components/ui/Boton";
 
 interface Props {
@@ -7,25 +9,23 @@ interface Props {
   aprobando: boolean;
   rechazando: boolean;
   error: string | null;
-  soloCotizacion: boolean;
+  modo: EstadoModo;
+  origen: OrigenPrecio;
 }
 
 export function AccionesPropuesta(props: Props) {
-  const { aprobando, rechazando, error, soloCotizacion } = props;
+  const { aprobando, rechazando, error } = props;
   const ocupado = aprobando || rechazando;
 
   return (
     <div className="flex flex-col gap-3">
-      {soloCotizacion ? (
-        <AvisoSoloCotizacion />
-      ) : (
-        <>
-          <p className="text-center text-sm text-texto-suave">No se mueve nada hasta que apruebes.</p>
-          <Boton onClick={props.onAprobar} cargando={aprobando} disabled={ocupado}>
-            Aprobar
-          </Boton>
-        </>
-      )}
+      <AprobarSegunModo
+        modo={props.modo}
+        origen={props.origen}
+        onAprobar={props.onAprobar}
+        aprobando={aprobando}
+        disabled={ocupado}
+      />
       <Boton variante="texto" onClick={props.onRechazar} cargando={rechazando} disabled={ocupado}>
         Rechazar
       </Boton>
