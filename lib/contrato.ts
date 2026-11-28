@@ -133,4 +133,6 @@ export interface ApiBeloZap {
   obtenerTraza(operacionId: string): Promise<PasoTraza[]>;
   /** Saldos por moneda y total en USD (pantalla 0 y saldo resultante de la pantalla 3). */
   obtenerSaldos(): Promise<Saldos>;
+  /** Últimos movimientos, del más nuevo al más viejo (pantalla 0). Límite entre 1 y 50; por defecto 10. */
+  obtenerMovimientos(limite?: number): Promise<Movimiento[]>;
 }

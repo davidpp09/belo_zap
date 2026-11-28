@@ -1,0 +1,47 @@
+[
+  {
+    "id": "mov_040",
+    "fecha": "2026-11-26T18:00:00Z",
+    "tipo": "envio",
+    "monto": 10000,
+    "moneda": "USDC",
+    "contraparte": "Mamá (belotag $marthab)",
+    "canal": "belotag"
+  },
+  {
+    "id": "mov_039",
+    "fecha": "2026-11-25T10:10:00Z",
+    "tipo": "pago_tarjeta",
+    "monto": 1299,
+    "moneda": "USDC",
+    "contraparte": "Canva",
+    "canal": "tarjeta"
+  },
+  {
+    "id": "mov_038",
+    "fecha": "2026-11-23T08:00:00Z",
+    "tipo": "pago_tarjeta",
+    "monto": 299,
+    "moneda": "USDC",
+    "contraparte": "Google One",
+    "canal": "tarjeta"
+  },
+  {
+    "id": "mov_037",
+    "fecha": "2026-11-22T16:30:00Z",
+    "tipo": "cobro",
+    "monto": 45000,
+    "moneda": "USDC",
+    "contraparte": "Cliente Bodega Café",
+    "canal": "ach"
+  },
+  {
+    "id": "mov_036",
+    "fecha": "2026-11-20T20:10:00Z",
+    "tipo": "envio",
+    "monto": 12000,
+    "moneda": "USDC",
+    "contraparte": "Juan (roomie)",
+    "canal": "transferencia"
+  }
+]
