@@ -27,6 +27,7 @@ export interface EstadoApp {
   reglas: Reglas;
   movimientosNuevos: Movimiento[]; // los que se suman a data/ durante la sesión
   propuestas: Record<string, PropuestaReparto>;
+  propuestasCompletadas: string[]; // propuestas cuyo texto final ya está (IA o plantilla)
   revisiones: Record<string, RevisionEscudo>;
   revisionesCompletadas: string[]; // revisiones del escudo cuyo texto final ya está (IA o plantilla)
   ejecuciones: Record<string, Ejecucion>; // por llave de idempotencia
@@ -43,6 +44,7 @@ export function estadoInicial(): EstadoApp {
     reglas: { ...reglasDefault },
     movimientosNuevos: [],
     propuestas: {},
+    propuestasCompletadas: [],
     revisiones: {},
     revisionesCompletadas: [],
     ejecuciones: {},
@@ -57,6 +59,8 @@ export function estadoInicial(): EstadoApp {
 function esObjeto(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
+
+const listaDeTextos = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 function reglasSeguras(r: unknown): Reglas {
   try {
@@ -82,7 +86,8 @@ export function cargarEstado(almacen: Almacen): EstadoApp {
       colaFallos: Array.isArray(e.colaFallos) ? e.colaFallos : [],
       propuestas: esObjeto(e.propuestas) ? e.propuestas : {},
       revisiones: esObjeto(e.revisiones) ? e.revisiones : {},
-      revisionesCompletadas: Array.isArray(e.revisionesCompletadas) ? e.revisionesCompletadas.filter((x) => typeof x === "string") : [],
+      propuestasCompletadas: listaDeTextos(e.propuestasCompletadas),
+      revisionesCompletadas: listaDeTextos(e.revisionesCompletadas),
       ejecuciones: esObjeto(e.ejecuciones) ? e.ejecuciones : {},
       trazas: esObjeto(e.trazas) ? e.trazas : {},
       rampHechas: esObjeto(e.rampHechas) ? e.rampHechas : {},

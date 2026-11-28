@@ -39,7 +39,23 @@ No copiamos la app de Belo tal cual ni hacemos un banco genérico. La demo es un
 
 Cada pantalla necesita sus estados **vacío, cargando y error**. Si un estado llega como `desconocida`, el mensaje es "Estamos confirmando tu operación…", nunca "falló".
 
-**Falta en el contrato para el inicio (acordar con David y cambiar en `main`):** `lib/contrato.ts` todavía no tiene saldos ni lista de movimientos. Hace falta algo como `obtenerSaldos()` (imitando `data/account.balances.json`: USDC en centavos, COP en pesos enteros) y `obtenerMovimientos()` (con el tipo `Movimiento` que ya existe). La pantalla 3 también lo necesita para el "saldo resultante". Mientras tanto, el mock `inicio.json` sigue esa forma, y **ningún saldo se escribe a mano en la UI**.
+**Inicio: ya está en el contrato.** `obtenerSaldos()` devuelve USDC en centavos, COP en pesos enteros y `totalEnUsd`, que lo calcula la lógica. `obtenerMovimientos(limite?)` devuelve los últimos movimientos, del más nuevo al más viejo. Mocks: `saldos.json` y `movimientos.json`. Después de aprobar, vuelve a pedir los saldos: ya reflejan la conversión. **Ningún saldo ni total se escribe ni se calcula en la UI.**
+
+## Textos de la IA: primero la decisión, después el texto
+La IA solo redacta la explicación, y tarda entre 2 y 4 segundos. Nada espera por ella: los números, la decisión y los botones llegan al instante. El texto de la IA reemplaza a la plantilla cuando llega.
+
+**Propuesta del cobro (pantalla 2)**
+1. `simularCobro(monto)` responde al instante. Si `tipo` es `"propuesta"`, muestra la tarjeta completa: números, `explicacion` (la plantilla) y los botones **habilitados**.
+2. Sin bloquear nada, llama a `completarPropuesta(propuesta.id)`. Cuando responda, **reemplaza solo el texto** (`explicacion`) con un fundido suave. No hace falta spinner; como mucho, una marca sutil de "redactando…".
+3. Si la persona ya aprobó, rechazó o ajustó antes de que llegue el texto, `completarPropuesta` devuelve la propuesta en su estado nuevo: muestra la respuesta de esa acción, no el texto viejo. Regla simple: **si `estado` ya no es `"pendiente"`, ignora el texto de la IA**.
+4. `ajustar` funciona igual: responde al instante con la propuesta nueva, y luego se llama a `completarPropuesta` con su id.
+
+**Escudo (pantallas 4 y 5)**
+1. `revisarEnvio(texto)` responde en menos de 100 ms con la decisión de las reglas: `estado`, `senales`, `puedeCongelarTarjeta` y la explicación de plantilla. **La alerta roja y el botón Congelar salen de inmediato.**
+2. Luego llama a `completarRevision(revision.id)` y reemplaza `explicacion` cuando llegue.
+3. La IA puede **endurecer** la decisión: algo `"pendiente"` puede volver como `"bloqueada"` (por ejemplo, si leyó una cuenta nueva). Si pasa, cambia la tarjeta a alerta roja. Nunca pasa al revés: un bloqueo no se levanta.
+
+**Para las dos:** pedir el texto dos veces no llama dos veces a la IA, así que se puede llamar sin miedo, por ejemplo al volver a la pantalla. Sin key de IA, o si la IA falla o inventa una cifra, `completar…` devuelve la plantilla y la demo funciona igual. Los mocks no cambian: el texto completado tiene la misma forma que el inicial.
 
 ## Orden de la demo (así se presenta)
 Inicio → tarjeta de Belo Zap → Reglas → vuelve al inicio y llega el cobro → propuesta → Aprobar → confirmación con traza → inicio con el saldo actualizado → llega el pedido de estafa → alerta roja → Congelar → envío a mamá → Aprobar.
@@ -72,6 +88,7 @@ Debe poder recorrerse **completo en menos de 2 minutos**, sin pantallas vacías.
 - [ ] La demo se recorre de principio a fin sin errores.
 - [ ] Ningún número está escrito a mano en la UI: todos vienen del contrato.
 - [ ] Hay estados vacío, cargando y error.
+- [ ] La propuesta y la alerta roja aparecen sin esperar a la IA; el texto se reemplaza después (`completarPropuesta` / `completarRevision`).
 - [ ] Se ve bien a 390 px.
 - [ ] No hay logo, íconos, capturas ni archivos de Belo; la nota "Concepto de integración en la app de Belo" está visible.
 - [ ] Ningún commit menciona a Claude.

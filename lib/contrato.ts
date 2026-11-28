@@ -123,12 +123,24 @@ export interface PasoTraza {
 export interface ApiBeloZap {
   obtenerReglas(): Promise<Reglas>;
   guardarReglas(r: Reglas): Promise<Reglas>;
+  /** Responde al instante: números y decisión por código, explicación con la plantilla. */
   simularCobro(montoUsd: Centavos): Promise<ResultadoCobro>;
+  /**
+   * La misma propuesta con el texto final: el de la IA si el Shadow lo valida, o la plantilla.
+   * Solo cambia `explicacion`, y solo si sigue pendiente. Llama a la IA una sola vez.
+   */
+  completarPropuesta(propuestaId: string): Promise<PropuestaReparto>;
   aprobar(propuestaId: string, llaveIdempotencia: string): Promise<PropuestaReparto>;
   rechazar(propuestaId: string): Promise<PropuestaReparto>;
   /** "Ajustar": guarda las reglas nuevas, cancela la propuesta y genera otra con llave nueva. */
   ajustar(propuestaId: string, reglas: Reglas): Promise<ResultadoCobro>;
+  /** Responde al instante con la decisión de las reglas y las señales (la alerta no espera a la IA). */
   revisarEnvio(texto: string): Promise<RevisionEscudo>;
+  /**
+   * La misma revisión con el texto final de la IA (validado por el Shadow) o la plantilla.
+   * La IA puede endurecer la decisión (pendiente → bloqueada), nunca ablandarla. Una sola llamada.
+   */
+  completarRevision(revisionId: string): Promise<RevisionEscudo>;
   congelarTarjeta(): Promise<{ congelada: boolean }>;
   obtenerTraza(operacionId: string): Promise<PasoTraza[]>;
   /** Saldos por moneda y total en USD (pantalla 0 y saldo resultante de la pantalla 3). */

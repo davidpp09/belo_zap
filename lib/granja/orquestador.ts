@@ -31,7 +31,34 @@ export type ResultadoGranja =
   | { tipo: "aviso"; cobro: Movimiento; explicacion: string; traza: PasoTraza[] }
   | { tipo: "escalado"; cobro: Movimiento; senales: Senal[]; explicacion: string; traza: PasoTraza[] };
 
+export interface PropuestaConTraza {
+  propuesta: PropuestaReparto;
+  traza: PasoTraza[];
+}
+
+/** Las dos etapas seguidas (para pruebas y para quien no necesite la respuesta inmediata). */
 export async function procesarCobro(cobroId: string, d: DepsGranja): Promise<ResultadoGranja> {
+  const r = await procesarCobroRapido(cobroId, d);
+  if (r.tipo !== "propuesta") return r;
+  return { tipo: "propuesta", ...(await completarPropuestaConIa(r, d)) };
+}
+
+/** Segundo tiempo: la IA redacta, el Shadow valida. Solo cambia el texto, y solo si sigue pendiente. */
+export async function completarPropuestaConIa(previa: PropuestaConTraza, d: DepsGranja): Promise<PropuestaConTraza> {
+  const p = previa.propuesta;
+  if (!d.ia || p.estado !== "pendiente") return previa;
+  const redaccion = await redactarConRespaldo({
+    tipo: "propuesta",
+    plantilla: t.explicarPropuesta(p),
+    hechos: hechosPropuesta(p, d.reglas),
+    permitidos: permitidosPropuesta(p, d.reglas),
+  }, d.ia);
+  const paso = pasoTexto(redaccion);
+  return { propuesta: { ...p, explicacion: redaccion.texto }, traza: paso ? [...previa.traza, paso] : previa.traza };
+}
+
+/** Primer tiempo: números y decisión por código, con la plantilla. No espera a la IA. */
+export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promise<ResultadoGranja> {
   const traza: PasoTraza[] = [{ agente: "orquestador", accion: `Recibe el cobro ${cobroId} y arma el plan de reparto`, resultado: "ok" }];
 
   const h = (d.explorar ?? explorarCobro)(cobroId, await d.mcp.accountActivity());
@@ -66,14 +93,6 @@ export async function procesarCobro(cobroId: string, d: DepsGranja): Promise<Res
     evidencia: h.evidencia,
   };
   traza.push({ agente: "juez", accion: "Las reglas deciden: cumple, propone y pide aprobación. La IA no decide.", resultado: "ok" });
-  const redaccion = await redactarConRespaldo({
-    tipo: "propuesta",
-    plantilla: t.explicarPropuesta(base),
-    hechos: hechosPropuesta(base, d.reglas),
-    permitidos: permitidosPropuesta(base, d.reglas),
-  }, d.ia);
-  const paso = pasoTexto(redaccion);
-  if (paso) traza.push(paso);
-  const propuesta: PropuestaReparto = transicionar({ ...base, explicacion: redaccion.texto }, "pendiente");
+  const propuesta: PropuestaReparto = transicionar({ ...base, explicacion: t.explicarPropuesta(base) }, "pendiente");
   return { tipo: "propuesta", propuesta, traza };
 }
