@@ -73,3 +73,16 @@ describe("calcularAporte con el plan fijado al crear la meta", () => {
   });
 });
 
+describe("calcularAporte: alcanzable se mide por cobro", () => {
+  it("meta corta (USD 50 en 3 días): el aporte cabe en un cobro, así que alcanza", () => {
+    const a = calcularAporte({ falta: 5000, hoy: "2026-11-28", fechaLimite: "2026-12-01", patrones, reglas });
+    expect(a).toMatchObject({ cobrosEsperados: 1, aportePorCobro: 5000, alcanzable: true });
+  });
+
+  it("si el aporte por cobro supera lo que queda en un cobro promedio, no alcanza", () => {
+    // 158,02 al mes / 1,7 cobros ≈ 92,95 por cobro; USD 100 en un cobro no cabe
+    const a = calcularAporte({ falta: 10000, hoy: "2026-11-28", fechaLimite: "2026-12-01", patrones, reglas });
+    expect(a.alcanzable).toBe(false);
+  });
+});
+

@@ -47,8 +47,11 @@ export function calcularAporte({ falta, hoy, fechaLimite, patrones, reglas, plan
   const porCalendario = cobrosPorCalendario(diasRestantes, plan ?? patrones);
   const cobrosEsperados = plan ? Math.max(Math.min(porCalendario, plan.cobrosPlaneados - plan.cobrosHechos), 1) : porCalendario;
 
-  const alcanzable = diasRestantes > 0 && !patrones.historialCorto && capacidadMensual > 0
-    && dividirPiso(capacidadMensual * diasRestantes, 30) >= falta;
+  // Alcanza si el aporte de cada cobro cabe en lo que queda de un cobro promedio:
+  // aporte × cobros al mes ≤ capacidad mensual (en enteros, cobros al mes × 10). Sirve igual para plazos cortos.
+  const ritmo = plan ?? patrones;
+  const alcanzable = diasRestantes > 0 && !ritmo.historialCorto && capacidadMensual > 0
+    && techo(falta, cobrosEsperados) * Math.round(ritmo.cobrosPorMes * 10) <= capacidadMensual * 10;
 
   return { diasRestantes, cobrosEsperados, aportePorCobro: techo(falta, cobrosEsperados), capacidadMensual, alcanzable };
 }
