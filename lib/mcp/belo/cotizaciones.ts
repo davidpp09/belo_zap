@@ -7,8 +7,9 @@ import fx from "@/data/exchange.fx.json";
 import { aEscalado, centesimosATexto, escaladoATexto, textoACentesimos } from "./decimales";
 import type { TransaccionBelo } from "./tipos";
 
-export const PRECIO_COLT = BigInt(fx.tasa);                           // COLt por USDC (simulado, fijo)
-export const PRECIO_TEXTO = `${fx.tasa}.${"0".repeat(18)}`;           // el real manda 18 decimales
+export const PRECIO_INICIAL = fx.tasa;                                // COLt por USDC (simulado)
+/** El real manda el precio con 18 decimales. */
+export const precioTexto = (precio: number) => `${precio}.${"0".repeat(18)}`;
 export const VIGENCIA_COTIZACION_MS = 30_000;                         // el precio se renueva cada ~30 s
 export const VIGENCIA_LINK_MS = 15 * 60_000;                          // el link de aprobación vence a los 15 min
 
@@ -20,7 +21,8 @@ export interface SwapCalculado {
   baseAmount: string;    // texto que devuelve el preview
 }
 
-export function calcularSwap(p: { pairCode: string; type: string; quoteCurrency: string; quoteAmount: string }): SwapCalculado {
+export function calcularSwap(p: { pairCode: string; type: string; quoteCurrency: string; quoteAmount: string }, precio: number): SwapCalculado {
+  const PRECIO_COLT = BigInt(precio);
   if (p.pairCode !== "USDC/COLt") throw new Error(`Par no soportado en la simulación: ${p.pairCode}`);
   const cantidad = aEscalado(p.quoteAmount, 2); // centésimos de quoteCurrency
   if (cantidad === 0n) throw new Error("El monto debe ser mayor que cero");

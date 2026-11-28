@@ -16,6 +16,7 @@ export interface SnapshotBelo {
   codigos: Record<string, string>;         // código del "correo" por transacción (solo simulación)
   tarjetaCongelada: boolean;
   contador: number;                        // reservado (los ids ahora son uuid)
+  precio?: number;                         // COLt por USDC; se cambia con cambiarPrecioSimulado (demo y tests)
 }
 
 export const snapshotBeloVacio = (): SnapshotBelo => ({

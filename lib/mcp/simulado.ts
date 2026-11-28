@@ -18,6 +18,8 @@ export class McpSimulado extends AdaptadorBelo {
   exportar(): SnapshotBelo { return this.belo.exportar(); }
   /** Las próximas confirmaciones (belo_confirm_*) fallan por "red". */
   inyectarFallas(fallas: Falla[]): void { this.belo.inyectarFallas(fallas); }
+  /** SIMULADO: cambia el precio USDC/COLt de las próximas cotizaciones. */
+  cambiarPrecioSimulado(precio: number): void { this.belo.cambiarPrecioSimulado(precio); }
 
   /** Evento de la demo: entra un cobro. Devuelve el movimiento ya en el dominio. */
   simularCobroEntrante(monto: Centavos, contraparte: string, canal: Movimiento["canal"]): Movimiento {

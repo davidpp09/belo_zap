@@ -33,14 +33,18 @@ export class GestorPropuestasIa {
 
     const promesa = (async () => {
       const antes = this.ctx.estado();
-      const r = await completarPropuestaConIa({ propuesta: antes.propuestas[id], traza: antes.trazas[id] ?? [] }, this.ctx.deps());
+      const previa = antes.propuestas[id];
+      const largoTraza = (antes.trazas[id] ?? []).length;
+      const r = await completarPropuestaConIa({ propuesta: previa, traza: antes.trazas[id] ?? [] }, this.ctx.deps());
       const ahora = this.ctx.estado();
       const actual = ahora.propuestas[id];
-      if (actual.estado === "pendiente" && r.propuesta.explicacion !== actual.explicacion) {
+      // Solo si nada cambió mientras tanto (p. ej., una cotización nueva con otros montos y su aviso).
+      const sinCambios = actual.estado === "pendiente" && actual.explicacion === previa.explicacion && actual.convertirEnColt === previa.convertirEnColt;
+      if (sinCambios && r.propuesta.explicacion !== actual.explicacion) {
         ahora.propuestas[id] = { ...actual, explicacion: r.propuesta.explicacion };
       }
-      if (actual.estado === "pendiente") {
-        const nuevos = r.traza.slice((antes.trazas[id] ?? []).length);
+      if (sinCambios) {
+        const nuevos = r.traza.slice(largoTraza);
         ahora.trazas[id] = [...(ahora.trazas[id] ?? []), ...nuevos];
       }
       this.marcarCompleta(id);

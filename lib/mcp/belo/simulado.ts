@@ -7,7 +7,7 @@ import { asegurarEntero } from "@/lib/dinero/centavos";
 import { normalizar } from "@/lib/escudo/texto";
 import { ErrorConexion } from "@/lib/operaciones/reintentos";
 import { CONTACTOS, TRANSACCIONES_BASE } from "./datos";
-import { calcularSwap, codigoAleatorio, deltaUsdc, PRECIO_TEXTO, VIGENCIA_COTIZACION_MS, VIGENCIA_LINK_MS } from "./cotizaciones";
+import { calcularSwap, codigoAleatorio, deltaUsdc, PRECIO_INICIAL, precioTexto, VIGENCIA_COTIZACION_MS, VIGENCIA_LINK_MS } from "./cotizaciones";
 import { centesimosATexto, textoACentesimos } from "./decimales";
 import { sinSaldo } from "./errores";
 import { type SnapshotBelo, snapshotBeloVacio, type Cotizacion } from "./snapshot";
@@ -37,6 +37,8 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
 
   exportar(): SnapshotBelo { return structuredClone(this.s); }
   inyectarFallas(fallas: Falla[]): void { this.fallas.push(...fallas); }
+  /** SIMULADO (demo y tests): el precio de Belo se mueve; las cotizaciones nuevas lo usan. */
+  cambiarPrecioSimulado(precio: number): void { this.s.precio = precio; }
 
   /** Evento de la demo (no es una herramienta del MCP): entra un cobro por Deel o ACH. */
   simularCobroEntrante(monto: Centavos, contraparte: string, canal: Movimiento["canal"]): T.TransaccionBelo {
@@ -91,12 +93,13 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
 
   async belo_preview_swap(p: { pairCode: string; type: "BUY" | "SELL"; quoteCurrency: string; quoteAmount: string }): Promise<T.CotizacionSwap> {
     this.llamadas.push("belo_preview_swap");
-    const c = calcularSwap(p);
+    const precio = this.s.precio ?? PRECIO_INICIAL;
+    const c = calcularSwap(p, precio);
     if (c.monto > (c.debita === "USDC" ? this.saldoUsdc() : this.saldoColt())) throw sinSaldo(); // valida antes de cotizar
-    const metadata = { pairCode: p.pairCode, type: p.type, price: PRECIO_TEXTO, baseAmount: c.baseAmount, quoteAmount: p.quoteAmount };
+    const metadata = { pairCode: p.pairCode, type: p.type, price: precioTexto(precio), baseAmount: c.baseAmount, quoteAmount: p.quoteAmount };
     const cot = this.nuevaCotizacion({ tipo: "swap", usdc: c.usdc, colt: c.colt, metadata });
     // Forma exacta observada: sin fee, sin baseCurrency ni quoteCurrency, status "pending" y price con 18 decimales
-    return { id: cot.id, status: "pending", pairCode: p.pairCode, type: p.type, price: PRECIO_TEXTO, baseAmount: c.baseAmount, quoteAmount: p.quoteAmount, expiresAt: cot.expiresAt };
+    return { id: cot.id, status: "pending", pairCode: p.pairCode, type: p.type, price: precioTexto(precio), baseAmount: c.baseAmount, quoteAmount: p.quoteAmount, expiresAt: cot.expiresAt };
   }
 
   async belo_preview_transfer(p: { address: string; addressType: T.TipoDireccion; currency: string; quoteAmount: string }): Promise<T.CotizacionTransfer> {
@@ -179,12 +182,8 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
     return monto;
   }
   private exitosas() { return this.s.transacciones.filter((t) => t.status === "success"); }
-  private saldoUsdc(): number {
-    return this.exitosas().reduce((s, t) => s + deltaUsdc(t), USDC_BASE);
-  }
-  private saldoColt(): number {
-    return this.exitosas().reduce((s, t) => s + Number(t.metadata.coltDelta ?? 0), COLT_BASE);
-  }
+  private saldoUsdc(): number { return this.exitosas().reduce((s, t) => s + deltaUsdc(t), USDC_BASE); }
+  private saldoColt(): number { return this.exitosas().reduce((s, t) => s + Number(t.metadata.coltDelta ?? 0), COLT_BASE); }
   /** ¿Alcanza el saldo para liquidar? Se revisa la moneda que sale. */
   private alcanza(tx: T.TransaccionBelo): boolean {
     const usdc = deltaUsdc(tx);
