@@ -1,4 +1,5 @@
 // Pedir y confirmar en Belo con reintentos, siempre sobre la misma cotización: nunca se pide dos veces.
+import { mensajeParaPersona } from "@/lib/mcp/errores";
 import type { McpBelo, SolicitudBelo } from "@/lib/mcp/tipos";
 import { ejecutarConReintentos } from "@/lib/operaciones/reintentos";
 import type { Ejecucion } from "@/lib/persistencia/estado";
@@ -14,7 +15,7 @@ export async function confirmarEnBelo(
   const comun = { ...base, transaccionId, intentos: intentosPrevios + r.intentos };
   if (r.estado !== "confirmada") return { ...comun, estado: r.estado, detalle: r.error };
   const e = r.valor;
-  if (e.estado === "failed") return { ...comun, estado: "fallida", detalle: e.motivo ?? "Belo rechazó la operación" };
+  if (e.estado === "failed") return { ...comun, estado: "fallida", detalle: mensajeParaPersona(e.motivo) };
   if (e.estado === "success") return { ...comun, estado: "confirmada", detalle: e.movimientoId };
   return { ...comun, estado: "esperando_aprobacion", detalle: transaccionId, aprobacion: e.aprobacion };
 }

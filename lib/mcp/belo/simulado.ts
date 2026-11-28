@@ -9,6 +9,7 @@ import { normalizar } from "@/lib/escudo/texto";
 import { ErrorConexion } from "@/lib/operaciones/reintentos";
 import { CONTACTOS, TRANSACCIONES_BASE } from "./datos";
 import { centesimosATexto, textoACentesimos } from "./decimales";
+import { sinSaldo } from "./errores";
 import { type SnapshotBelo, snapshotBeloVacio, type Cotizacion } from "./snapshot";
 import type * as T from "./tipos";
 import { TIPOS_DIRECCION } from "./tipos";
@@ -183,10 +184,9 @@ export class BeloSimulado implements T.ClienteBelo, T.ExtrasSimulados {
   private validarMonto(texto: string): number {
     const monto = textoACentesimos(texto);
     if (monto === 0) throw new Error("El monto debe ser mayor que cero");
-    if (monto > this.saldoUsdc()) throw new Error("Saldo USDC insuficiente");
+    if (monto > this.saldoUsdc()) throw sinSaldo(); // el real valida el saldo antes de cotizar
     return monto;
   }
-
   private exitosas() { return this.s.transacciones.filter((t) => t.status === "success"); }
   private saldoUsdc(): number {
     return this.exitosas().reduce((s, t) => s + (t.type === "deposit" ? 1 : -1) * textoACentesimos(t.amount), USDC_BASE);

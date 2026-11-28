@@ -47,6 +47,19 @@ Fuente: guía "belo para agentes: cómo conectar el MCP (hackathon 27/11)" y el 
 | `belo_confirm_pix_payout` | `transactionId`*, `waitForApproval` |
 | `belo_accept_pix_payout_terms` | `acceptedTerms`* (`true`), `requestId`, `waitForApproval` |
 
+### Errores (observado el 28 nov 2026)
+- **`belo_preview_swap` sin saldo:** el preview **valida el saldo antes de cotizar** y responde un error de **texto plano (no JSON)** en tres partes:
+  1. mensaje: `Insufficient balance for this operation`;
+  2. un `hint` con una sugerencia;
+  3. `code: insufficient_funds`.
+- **Cómo lo manejamos:**
+  - **Simulador** (`lib/mcp/belo/errores.ts`): imita ese texto (`mensaje\nHint: …\ncode: insufficient_funds`), sin crear la cotización. El texto del hint es aproximado.
+  - **Adaptador** (`lib/mcp/errores.ts`): lee el `code:` de cualquier error de herramienta y lo convierte en `ErrorNegocioBelo`, con un mensaje en español para la persona ("No te alcanza el saldo para esta operación"). El texto crudo del MCP no sale del adaptador. Un `code` desconocido se muestra como "Belo no pudo hacer esta operación".
+  - **Cortes de red:** no traen `code:`, se dejan pasar como están y se reintentan.
+- **Supuesto:** que `belo_preview_transfer` falla igual sin saldo. No se observó; la simulación lo hace así.
+- **Liquidación:** si una operación aprobada ya no tiene saldo al liquidarse (`failureReason: insufficient_funds` en `belo_get_transaction`, nombre de campo supuesto), queda `"fallida"` con el mismo mensaje en español.
+- **Consecuencia para la tasa:** como el preview pide saldo, cotizar 1 USDC para conocer la tasa falla si queda menos de 1 USDC. El adaptador usa la última tasa conocida en esa sesión; si no hay ninguna (página recién cargada y sin saldo), avisa en español.
+
 ### Monedas disponibles
 BTC, ETH, USDT, USDC, SOL y las stablecoins locales de Twin Finance: BRAt, ARGt, MEXt, CHLt, **COLt (peso colombiano)**, BOLt y PERt.
 

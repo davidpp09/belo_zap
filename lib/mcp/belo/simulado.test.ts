@@ -55,7 +55,7 @@ describe("conversión USDC → COLt: preview → confirm → awaiting_approval �
   it("rechaza pares no soportados y montos mayores al saldo", async () => {
     const { belo } = crear();
     await expect(belo.belo_preview_swap({ pairCode: "USDT/ARGt", type: "SELL", quoteCurrency: "USDT", quoteAmount: "1.00" })).rejects.toThrow();
-    await expect(belo.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "9999.00" })).rejects.toThrow(/saldo/i);
+    await expect(belo.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "9999.00" })).rejects.toThrow(/code: insufficient_funds/);
   });
 
   it("confirmar deja la transacción esperando el link de aprobación; nada se mueve todavía", async () => {
@@ -107,6 +107,20 @@ describe("conversión USDC → COLt: preview → confirm → awaiting_approval �
   });
 });
 
+describe("error real sin saldo: texto (no JSON) con mensaje, hint y code", () => {
+  it("el preview valida el saldo antes de cotizar y falla con las tres partes", async () => {
+    const { belo } = crear();
+    const error = await belo.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "9999.00" }).catch((e: Error) => e);
+    expect(error).toBeInstanceOf(Error);
+    const texto = (error as Error).message;
+    expect(texto).toContain("Insufficient balance for this operation");
+    expect(texto).toMatch(/hint:/i);
+    expect(texto).toMatch(/code: insufficient_funds/);
+    expect(() => JSON.parse(texto)).toThrow(); // no es JSON
+    expect(belo.exportar().cotizaciones).toEqual({}); // no llegó a cotizar
+  });
+});
+
 describe("envío por BELOTAG: preview_transfer → confirm_transfer → aprobación", () => {
   it("cotiza, confirma, se aprueba con el código y se liquida", async () => {
     const { belo } = crear();
@@ -123,7 +137,7 @@ describe("envío por BELOTAG: preview_transfer → confirm_transfer → aprobaci
   it("rechaza tipos de dirección que no existen y montos mayores al saldo", async () => {
     const { belo } = crear();
     await expect(belo.belo_preview_transfer({ address: "x", addressType: "IBAN" as never, currency: "USDC", quoteAmount: "1.00" })).rejects.toThrow();
-    await expect(belo.belo_preview_transfer({ address: "marthab", addressType: "BELOTAG", currency: "USDC", quoteAmount: "5000.00" })).rejects.toThrow(/saldo/i);
+    await expect(belo.belo_preview_transfer({ address: "marthab", addressType: "BELOTAG", currency: "USDC", quoteAmount: "5000.00" })).rejects.toThrow(/code: insufficient_funds/);
   });
 });
 
