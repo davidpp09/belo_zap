@@ -1,0 +1,9 @@
+{
+  "tipo": "escalado",
+  "operacionId": "cob_002",
+  "cobro": { "id": "mov_041", "fecha": "2026-11-28T14:05:00Z", "tipo": "cobro", "monto": 300000, "moneda": "USDC", "contraparte": "Cliente Studio NY", "canal": "deel" },
+  "senales": [
+    { "tipo": "cifra_no_coincide", "detalle": "El Explorer leyó USD 3.100 pero la fuente dice USD 3.000 (mov_041)." }
+  ],
+  "explicacion": "Encontré una diferencia entre lo que leí y la fuente, así que no propongo nada. Te lo paso para que lo revises."
+}

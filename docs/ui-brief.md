@@ -19,7 +19,7 @@ Para quien hace la interfaz. Primero lee `docs/prd.md` (sobre todo la sección 6
 | # | Pantalla | Datos (mock) | Acciones |
 |---|---|---|---|
 | 1 | **Tus reglas:** impuestos %, ahorro %, gastos fijos del mes, límite para destinos nuevos y escudo de urgencia | `reglas.json` | Guardar; editar cada valor |
-| 2 | **Propuesta de reparto:** cobro recibido y reparto en 4 partes (impuestos, ahorro, convertir, libre), con la fuga evitada destacada | `propuesta-pendiente.json` | **Aprobar** (principal) · Ajustar · Rechazar |
+| 2 | **Propuesta de reparto:** cobro recibido y reparto en 4 partes (impuestos, ahorro, convertir, libre), con la fuga evitada destacada. `simularCobro` devuelve un `ResultadoCobro`: si `tipo` es `"propuesta"` se muestra la propuesta; si es `"sin_propuesta"` (cobro bajo el umbral) va una tarjeta informativa; si es `"escalado"`, un aviso ámbar con las señales | `propuesta-pendiente.json`, `cobro-bajo-umbral.json`, `cobro-escalado.json` | **Aprobar** (principal) · Ajustar (vuelve a reglas y llama a `ajustar`) · Rechazar |
 | 3 | **Confirmación + explicación:** qué se hizo, saldo resultante y "de dónde salió cada número" (traza de agentes) | `propuesta-confirmada.json`, `traza.json` | Ver detalle de la traza |
 | 4 | **Escudo, alerta:** el pedido sospechoso mostrado **como cita** (no como orden), las señales de riesgo en lista y la explicación | `escudo-bloqueado.json` | **Congelar tarjeta** · "Fui yo, revisar" |
 | 5 | **Escudo, envío normal:** el envío legítimo listo para aprobar | `escudo-ok.json` | **Aprobar** · Rechazar |
