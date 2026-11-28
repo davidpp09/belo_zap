@@ -1,4 +1,5 @@
 import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
+import { destinoTrasLogin } from "@/lib/belo-real/login";
 import { bloquearSiNoEsLocal, redirectDe, URL_MCP_BELO, URL_METADATOS_BELO } from "@/lib/belo-real/modo";
 import { ProveedorOAuthBelo, SCOPES_BELO } from "@/lib/belo-real/proveedor-oauth";
 
@@ -15,10 +16,9 @@ export async function GET(peticion: Request) {
       scope: SCOPES_BELO,
       resourceMetadataUrl: new URL(URL_METADATOS_BELO),
     });
-    if (resultado === "AUTHORIZED" || !proveedor.pendiente) {
-      return Response.redirect(new URL("/?belo=conectado", peticion.url), 302);
-    }
-    return Response.redirect(proveedor.pendiente, 302);
+    const destino = destinoTrasLogin(resultado, proveedor.pendiente);
+    if (destino instanceof URL) return Response.redirect(destino, 302);
+    return Response.redirect(new URL(`/?belo=${destino}`, peticion.url), 302);
   } catch {
     return Response.redirect(new URL("/?belo=error", peticion.url), 302);
   }
