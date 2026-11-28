@@ -34,7 +34,7 @@ No copiamos la app de Belo tal cual ni hacemos un banco genérico. La demo es un
 | 2 | **Propuesta de reparto:** cobro recibido y reparto en 4 partes (impuestos, ahorro, convertir, libre), con la fuga evitada destacada. `simularCobro` devuelve un `ResultadoCobro`: si `tipo` es `"propuesta"` se muestra la propuesta; si es `"sin_propuesta"` (cobro bajo el umbral) va una tarjeta informativa; si es `"escalado"`, un aviso ámbar con las señales | `propuesta-pendiente.json`, `cobro-bajo-umbral.json`, `cobro-escalado.json` | **Aprobar** (principal) · Ajustar (vuelve a reglas y llama a `ajustar`) · Rechazar |
 | 3 | **Confirmación + explicación:** qué se hizo, saldo resultante y "de dónde salió cada número" (traza de agentes) | `propuesta-confirmada.json`, `traza.json` | Ver detalle de la traza |
 | 4 | **Escudo, alerta:** el pedido sospechoso mostrado **como cita** (no como orden), las señales de riesgo en lista y la explicación | `escudo-bloqueado.json` | **Congelar tarjeta** · "Fui yo, revisar" |
-| 5 | **Escudo, envío normal:** el envío legítimo listo para aprobar | `escudo-ok.json` | **Aprobar** · Rechazar |
+| 5 | **Escudo, envío normal:** el envío legítimo listo para aprobar. **Aprobar** llama a `aprobarEnvio(revision.id, revision.llaveIdempotencia)` y **Rechazar** a `rechazarEnvio(revision.id)`. Después de aprobar, vuelve a pedir saldos y movimientos | `escudo-ok.json`, `escudo-enviado.json` | **Aprobar** · Rechazar |
 | — | **Chat o caja de pedido** donde se escribe "mandale 300 a mi mamá" | — | Enviar |
 
 Cada pantalla necesita sus estados **vacío, cargando y error**. Si un estado llega como `desconocida`, el mensaje es "Estamos confirmando tu operación…", nunca "falló".
@@ -54,6 +54,13 @@ La IA solo redacta la explicación, y tarda entre 2 y 4 segundos. Nada espera po
 1. `revisarEnvio(texto)` responde en menos de 100 ms con la decisión de las reglas: `estado`, `senales`, `puedeCongelarTarjeta` y la explicación de plantilla. **La alerta roja y el botón Congelar salen de inmediato.**
 2. Luego llama a `completarRevision(revision.id)` y reemplaza `explicacion` cuando llegue.
 3. La IA puede **endurecer** la decisión: algo `"pendiente"` puede volver como `"bloqueada"` (por ejemplo, si leyó una cuenta nueva). Si pasa, cambia la tarjeta a alerta roja. Nunca pasa al revés: un bloqueo no se levanta.
+4. **Aprobar un envío** (`aprobarEnvio`) puede tardar lo que falte de la IA, porque espera su decisión final antes de mover plata: muestra "Enviando…" en el botón. Puede devolver:
+   - `"confirmada"`: el envío se hizo;
+   - `"bloqueada"`: las reglas actuales ya no lo permiten; se muestra como alerta;
+   - `"desconocida"`: "Estamos confirmando tu operación…";
+   - `"fallida"`: por ejemplo, sin saldo.
+
+   Con una revisión `"bloqueada"`, `aprobarEnvio` lanza un error: no muestres el botón Aprobar en la alerta roja.
 
 **Para las dos:** pedir el texto dos veces no llama dos veces a la IA, así que se puede llamar sin miedo, por ejemplo al volver a la pantalla. Sin key de IA, o si la IA falla o inventa una cifra, `completar…` devuelve la plantilla y la demo funciona igual. Los mocks no cambian: el texto completado tiene la misma forma que el inicial.
 

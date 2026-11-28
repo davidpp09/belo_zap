@@ -36,6 +36,14 @@ export const explicarFallida = (motivo: string) => `La operación no se hizo: ${
 
 export const explicarCancelada = () => "Rechazaste la propuesta. No se movió nada.";
 
+export const explicarEnvioConfirmado = (monto: Centavos, destino: string) =>
+  `Listo: enviaste ${usd(monto)} a ${destino}. Quedó registrado en tus movimientos.`;
+
+export const explicarEnvioCancelado = () => "Rechazaste el envío. No se movió nada.";
+
+export const explicarEnvioBloqueadoAlAprobar = (n: number) =>
+  `No envié nada: con tus reglas actuales este envío rompe ${n} de tus reglas. Si no lo pediste tú, te recomiendo congelar tu tarjeta.`;
+
 export const explicarBajoUmbral = (cobro: Centavos, umbral: Centavos) =>
   `Recibiste ${usd(cobro)}. Como es menor a tu umbral de ${usd(umbral)}, no propongo reparto: queda todo en USDC.`;
 

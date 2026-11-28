@@ -56,6 +56,7 @@ export async function revisarEnvioRapido(texto: string, d: DepsGranja): Promise<
   ];
   const revision: RevisionEscudo = {
     id: d.nuevoId("esc"),
+    llaveIdempotencia: d.nuevaLlave(),
     estado: transicionar({ estado: "creada" as const }, e.bloqueada ? "bloqueada" : "pendiente").estado as RevisionEscudo["estado"],
     pedido: pedidoDe(texto, e),
     senales: e.ev.senales,

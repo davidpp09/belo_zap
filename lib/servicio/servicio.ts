@@ -11,6 +11,7 @@ import { cargarEstado, type EstadoApp, type Ejecucion, type FalloEnCola, guardar
 import { ejecutarAprobacion, aplicarEjecucion } from "./aprobacion";
 import { cancelar } from "./cancelacion";
 import { leerMovimientos, LIMITE_MOVIMIENTOS_DEFECTO } from "./movimientos";
+import { GestorEnvios } from "./envios";
 import { GestorPropuestasIa } from "./propuestas-ia";
 import { resultadoSinPropuesta } from "./resultado-cobro";
 import { GestorRevisiones } from "./revisiones";
@@ -29,15 +30,17 @@ export class ServicioBeloZap implements ApiBeloZap {
   private readonly registro: RegistroIdempotente<Ejecucion>;
   private readonly revisiones: GestorRevisiones;
   private readonly textosIa: GestorPropuestasIa;
+  private readonly envios: GestorEnvios;
 
   constructor(private readonly op: OpcionesServicio) {
     this.estado = cargarEstado(op.almacen);
-    const { movimientosNuevos, tarjetaCongelada, rampHechas } = this.estado;
-    this.mcp = new McpSimulado({ movimientosNuevos, tarjetaCongelada, rampHechas });
+    const { movimientosNuevos, tarjetaCongelada, rampHechas, enviosHechos } = this.estado;
+    this.mcp = new McpSimulado({ movimientosNuevos, tarjetaCongelada, rampHechas, enviosHechos });
     this.registro = new RegistroIdempotente(this.estado.ejecuciones);
     const ctx = { estado: () => this.estado, deps: () => this.deps(), guardar: () => this.guardar() };
     this.revisiones = new GestorRevisiones(ctx);
     this.textosIa = new GestorPropuestasIa(ctx);
+    this.envios = new GestorEnvios({ ...ctx, registro: this.registro, completarRevision: (id) => this.revisiones.completar(id), dormir: op.dormir });
   }
 
   async obtenerReglas(): Promise<Reglas> { return { ...this.estado.reglas }; }
@@ -99,26 +102,18 @@ export class ServicioBeloZap implements ApiBeloZap {
     return this.proponer(anterior.cobro.id);
   }
 
-  /** Responde al instante con la decisión de las reglas (la alerta no espera a la IA). */
-  async revisarEnvio(texto: string): Promise<RevisionEscudo> {
-    return this.revisiones.revisar(texto);
-  }
-
-  /** La misma revisión con el texto final: el de la IA si el Shadow lo valida, o la plantilla. */
-  async completarRevision(revisionId: string): Promise<RevisionEscudo> {
-    return this.revisiones.completar(revisionId);
-  }
-
   async congelarTarjeta(): Promise<{ congelada: boolean }> {
     const { estado } = await this.mcp.cardManage("congelar");
     this.guardar();
     return { congelada: estado === "congelada" };
   }
 
-  /** La misma propuesta con el texto final de la IA (validado por el Shadow) o la plantilla. */
-  async completarPropuesta(propuestaId: string): Promise<PropuestaReparto> {
-    return this.textosIa.completar(propuestaId);
-  }
+  // Escudo y textos de la IA (documentados en lib/contrato.ts)
+  async revisarEnvio(texto: string): Promise<RevisionEscudo> { return this.revisiones.revisar(texto); }
+  async completarRevision(id: string): Promise<RevisionEscudo> { return this.revisiones.completar(id); }
+  async aprobarEnvio(id: string, llave: string): Promise<RevisionEscudo> { return this.envios.aprobar(id, llave); }
+  async rechazarEnvio(id: string): Promise<RevisionEscudo> { return this.envios.rechazar(id); }
+  async completarPropuesta(id: string): Promise<PropuestaReparto> { return this.textosIa.completar(id); }
 
   async obtenerTraza(operacionId: string): Promise<PasoTraza[]> {
     return structuredClone(this.estado.trazas[operacionId] ?? []);

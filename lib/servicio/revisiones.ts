@@ -40,14 +40,17 @@ export class GestorRevisiones {
     if (previa) return previa.then((r) => structuredClone(r));
 
     const promesa = (async () => {
-      const actual = this.ctx.estado();
-      const r = await completarRevisionConIa({ revision: actual.revisiones[id], traza: actual.trazas[id] ?? [] }, this.ctx.deps());
+      const antes = this.ctx.estado().revisiones[id];
+      const r = await completarRevisionConIa({ revision: antes, traza: this.ctx.estado().trazas[id] ?? [] }, this.ctx.deps());
       const despues = this.ctx.estado();
-      despues.revisiones[id] = r.revision;
-      despues.trazas[id] = r.traza;
+      // Si la persona actuó mientras la IA respondía (p. ej., rechazó), se respeta su acción.
+      if (despues.revisiones[id].estado === antes.estado) {
+        despues.revisiones[id] = r.revision;
+        despues.trazas[id] = r.traza;
+      }
       despues.revisionesCompletadas.push(id);
       this.ctx.guardar();
-      return r.revision;
+      return despues.revisiones[id];
     })();
     this.enCurso.set(id, promesa);
     void promesa.finally(() => this.enCurso.delete(id)).catch(() => {});

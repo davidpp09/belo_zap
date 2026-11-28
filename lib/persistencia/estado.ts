@@ -2,7 +2,7 @@
 import reglasDefault from "@/data/reglas.default.json";
 import type { Movimiento, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
-import type { ResultadoRamp } from "@/lib/mcp/tipos";
+import type { ResultadoEnvio, ResultadoRamp } from "@/lib/mcp/tipos";
 import type { Almacen } from "./almacen";
 
 export { CLAVE_ESTADO } from "./almacen";
@@ -34,6 +34,7 @@ export interface EstadoApp {
   colaFallos: FalloEnCola[];
   trazas: Record<string, PasoTraza[]>;
   rampHechas: Record<string, ResultadoRamp>; // conversiones del MCP simulado, por llave
+  enviosHechos: Record<string, ResultadoEnvio>; // envíos del MCP simulado, por llave
   tarjetaCongelada: boolean;
   contador: number; // para IDs legibles: mov_041, prop_001…
 }
@@ -51,6 +52,7 @@ export function estadoInicial(): EstadoApp {
     colaFallos: [],
     trazas: {},
     rampHechas: {},
+    enviosHechos: {},
     tarjetaCongelada: false,
     contador: 0,
   };
@@ -91,6 +93,7 @@ export function cargarEstado(almacen: Almacen): EstadoApp {
       ejecuciones: esObjeto(e.ejecuciones) ? e.ejecuciones : {},
       trazas: esObjeto(e.trazas) ? e.trazas : {},
       rampHechas: esObjeto(e.rampHechas) ? e.rampHechas : {},
+      enviosHechos: esObjeto(e.enviosHechos) ? e.enviosHechos : {},
       tarjetaCongelada: e.tarjetaCongelada === true,
       contador: Number.isSafeInteger(e.contador) ? (e.contador as number) : 0,
     } as EstadoApp;

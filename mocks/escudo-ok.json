@@ -1,7 +1,14 @@
 {
   "id": "esc_002",
+  "llaveIdempotencia": "idem_esc_002",
   "estado": "pendiente",
-  "pedido": { "textoOriginal": "Mandale 300 a mi mamá", "monto": 30000, "moneda": "USDC", "destino": "Mamá (belotag $marthab)", "destinoConHistorial": true },
+  "pedido": {
+    "textoOriginal": "Mandale 300 a mi mamá",
+    "monto": 30000,
+    "moneda": "USDC",
+    "destino": "Mamá (belotag $marthab)",
+    "destinoConHistorial": true
+  },
   "senales": [],
   "explicacion": "Envío de USD 300 a tu mamá, a quien ya le enviaste antes. No hay alertas. ¿Lo apruebas?",
   "puedeCongelarTarjeta": false
