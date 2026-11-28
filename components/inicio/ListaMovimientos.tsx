@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CreditCard, type LucideIcon } from "lucide-react";
 import type { Movimiento } from "@/lib/contrato";
-import { formatearColt, formatearUsd } from "@/lib/dinero/formato";
+import { formatearMoneda } from "@/lib/dinero/formato";
 import { FilaLista } from "@/components/ui/FilaLista";
 import { fechaCorta } from "@/components/ui/fechaCorta";
 
@@ -12,9 +12,7 @@ const tipos: Record<Movimiento["tipo"], { etiqueta: string; icono: LucideIcon }>
 };
 
 function montoConSigno(movimiento: Movimiento): string {
-  const monto = movimiento.moneda === "COLt"
-    ? formatearColt(movimiento.monto)
-    : formatearUsd(movimiento.monto);
+  const monto = formatearMoneda(movimiento.monto, movimiento.moneda);
   return movimiento.tipo === "cobro" ? `+ ${monto}` : `− ${monto}`;
 }
 

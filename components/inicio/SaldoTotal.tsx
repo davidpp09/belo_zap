@@ -1,18 +1,19 @@
 import type { Saldo, Saldos } from "@/lib/contrato";
-import { formatearColt, formatearUsd } from "@/lib/dinero/formato";
+import { formatearMoneda } from "@/lib/dinero/formato";
 import { FilaLista } from "@/components/ui/FilaLista";
 import { Monto } from "@/components/ui/Monto";
 
 const nombres: Record<Saldo["moneda"], string> = {
   USDC: "Dólares digitales",
+  USDT: "Dólares digitales",
   COLt: "Pesos colombianos",
+  MEXt: "Pesos mexicanos",
+  ARGt: "Pesos argentinos",
+  CHLt: "Pesos chilenos",
+  BRAt: "Reales brasileños",
+  BOLt: "Bolivianos",
+  PERt: "Soles peruanos",
 };
-
-function montoDeSaldo(saldo: Saldo): string {
-  return saldo.moneda === "USDC"
-    ? formatearUsd(saldo.disponible)
-    : formatearColt(saldo.disponible);
-}
 
 export function SaldoTotal({ saldos }: { saldos: Saldos }) {
   return (
@@ -30,7 +31,7 @@ export function SaldoTotal({ saldos }: { saldos: Saldos }) {
             key={saldo.moneda}
             titulo={nombres[saldo.moneda]}
             detalle={saldo.moneda}
-            valor={montoDeSaldo(saldo)}
+            valor={formatearMoneda(saldo.disponible, saldo.moneda)}
           />
         ))}
       </ul>

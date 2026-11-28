@@ -14,8 +14,11 @@ export function armarSaldos(respuesta: RespuestaSaldos, tasaUsdColt: number): Sa
   });
   const usdc = saldos[0].disponible;
   const cop = saldos[1].disponible;
+  // Monedas locales (MEXt…): se muestran con su moneda real y no suman al total en USD, porque no hay tasa.
+  const locales = respuesta.saldos.filter((s) => !ORDEN.includes(s.moneda));
+  locales.forEach((s) => asegurarEntero(s.disponible, `El saldo ${s.moneda}`));
   return {
-    saldos,
+    saldos: [...saldos, ...locales],
     totalEnUsd: usdc + coltACentavosUsd(cop, tasaUsdColt),
     tasaUsdColt,
     actualizado: respuesta.actualizado,
@@ -25,5 +28,15 @@ export function armarSaldos(respuesta: RespuestaSaldos, tasaUsdColt: number): Sa
 /** Lee belo_get_balances y la tasa de belo_preview_swap, y arma los saldos. */
 export async function leerSaldos(mcp: Pick<McpBelo, "saldos" | "tasaUsdColt">): Promise<Saldos> {
   const [respuesta, tasa] = await Promise.all([mcp.saldos(), mcp.tasaUsdColt()]);
+  return armarSaldos(respuesta, tasa);
+}
+
+/** Modo real: saldos de la cuenta de Belo. Si el preview no da precio (por ejemplo, sin saldo), usa el simulado. */
+export async function leerSaldosReales(
+  real: Pick<McpBelo, "saldos" | "tasaUsdColt">,
+  simulado: Pick<McpBelo, "tasaUsdColt">,
+): Promise<Saldos> {
+  const respuesta = await real.saldos();
+  const tasa = await real.tasaUsdColt().catch(() => simulado.tasaUsdColt());
   return armarSaldos(respuesta, tasa);
 }

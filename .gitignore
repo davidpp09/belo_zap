@@ -13,3 +13,6 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 .vercel/
+
+# Sesión OAuth con Belo (modo real, solo local)
+.belo/

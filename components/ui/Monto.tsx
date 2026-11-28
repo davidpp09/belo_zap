@@ -1,12 +1,13 @@
-import { formatearColt, formatearUsd } from "@/lib/dinero/formato";
+import type { Moneda } from "@/lib/contrato";
+import { formatearMoneda } from "@/lib/dinero/formato";
 import { partirMonto } from "./partirMonto";
 
 type Tamano = "grande" | "mediano";
 type Tono = "texto" | "menta";
 
 interface Props {
-  moneda: "USD" | "COLt";
-  /** USD en centavos; COLt en unidades enteras. */
+  moneda: Moneda;
+  /** COLt en unidades enteras; el resto en centésimos. */
   valor: number;
   tamano?: Tamano;
   tono?: Tono;
@@ -24,7 +25,7 @@ const tonos: Record<Tono, string> = {
 };
 
 export function Monto({ moneda, valor, tamano = "grande", tono = "texto", aproximado = false }: Props) {
-  const formateado = moneda === "USD" ? formatearUsd(valor) : formatearColt(valor);
+  const formateado = formatearMoneda(valor, moneda);
   const partes = partirMonto(formateado);
   const estilo = tamanos[tamano];
 

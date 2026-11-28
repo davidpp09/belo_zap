@@ -7,6 +7,7 @@ import { AvisoCobro, type CobroSinPropuesta } from "@/components/cobro/AvisoCobr
 import { ListaMovimientos } from "@/components/inicio/ListaMovimientos";
 import { InicioCargando } from "@/components/inicio/InicioCargando";
 import { NavInferior } from "@/components/inicio/NavInferior";
+import { EtiquetaModo } from "@/components/inicio/EtiquetaModo";
 import { NotaConcepto } from "@/components/inicio/NotaConcepto";
 import { SaldoTotal } from "@/components/inicio/SaldoTotal";
 import { TarjetaBeloZap } from "@/components/inicio/TarjetaBeloZap";
@@ -41,7 +42,12 @@ export default function Inicio() {
         {carga.estado === "error" && (
           <EstadoError mensaje={carga.mensaje} onReintentar={reintentar} />
         )}
-        {carga.estado === "listo" && <SaldoTotal saldos={carga.datos.saldos} />}
+        {carga.estado === "listo" && (
+          <>
+            <EtiquetaModo modo={carga.datos.modo} />
+            <SaldoTotal saldos={carga.datos.saldos} />
+          </>
+        )}
 
         <TarjetaBeloZap
           onSimularCobro={simularCobro}
@@ -55,7 +61,7 @@ export default function Inicio() {
           <ListaMovimientos movimientos={carga.datos.movimientos} />
         )}
 
-        <NotaConcepto />
+        <NotaConcepto modo={carga.estado === "listo" ? carga.datos.modo : undefined} />
       </main>
       <NavInferior activa="Inicio" />
     </>
