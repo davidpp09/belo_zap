@@ -29,7 +29,7 @@ describe("procesarCobroRapido", () => {
     const d = deps();
     const r = await rapida(d);
     expect(r.propuesta.estado).toBe("pendiente");
-    expect(r.propuesta.reparto).toEqual({ impuestos: 75000, ahorro: 45000, convertir: 120000, libre: 60000 });
+    expect(r.propuesta.reparto).toEqual({ impuestos: 75000, ahorro: 45000, convertir: 120000, libre: 60000, meta: 0 });
     expect(r.propuesta.explicacion).toContain("Te propongo convertir solo USD 1.200");
     expect(d.ia.redactarExplicacion).not.toHaveBeenCalled();
     expect(r.traza.map((p) => p.agente)).toEqual(["orquestador", "explorer", "shadow", "juez"]);

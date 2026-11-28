@@ -18,7 +18,7 @@ describe("procesarCobro", () => {
     if (r.tipo !== "propuesta") throw new Error(r.tipo);
     const p = r.propuesta;
     expect(p.estado).toBe("pendiente");
-    expect(p.reparto).toEqual({ impuestos: 75000, ahorro: 45000, convertir: 120000, libre: 60000 });
+    expect(p.reparto).toEqual({ impuestos: 75000, ahorro: 45000, convertir: 120000, libre: 60000, meta: 0 });
     expect(p).toMatchObject({ convertirEnColt: 4_800_000, tasaUsdColt: 4000, fugaEvitada: 2700, faltaParaGastos: 0 });
     expect(p.evidencia).toContain("mov_041");
     expect(p.llaveIdempotencia).toBeTruthy();

@@ -1,6 +1,6 @@
 // Servicio que implementa el contrato con la UI. Corre en el navegador; persiste en localStorage.
 import escenarios from "@/data/escenarios.json";
-import type { ApiBeloZap, Centavos, ModoConexion, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
+import type { ApiBeloZap, Centavos, Meta, ModoConexion, NuevaMeta, PatronesFlujo, PreviewPixMeta, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
 import type { ConexionBeloReal } from "@/lib/mcp/belo/remoto";
 import { validarReglas } from "@/lib/dinero/reglas";
 import { type DepsGranja, procesarCobroRapido } from "@/lib/granja/orquestador";
@@ -20,6 +20,8 @@ import { GestorPropuestasIa } from "./propuestas-ia";
 import { resultadoSinPropuesta } from "./resultado-cobro";
 import { GestorRevisiones } from "./revisiones";
 import { leerSaldos, leerSaldosReales } from "./saldos";
+
+const METAS_EN_CONSTRUCCION = "Metas todavía está en construcción.";
 
 export interface OpcionesServicio {
   almacen: Almacen;
@@ -146,6 +148,12 @@ export class ServicioBeloZap implements ApiBeloZap {
     return this.modo.leer((real) => leerMovimientos(real, limite), () => leerMovimientos(this.mcp, limite));
   }
   async obtenerModo(): Promise<ModoConexion> { return this.modo.obtenerModo(); }
+  // Metas: el contrato ya está en main; la lógica llega desde mcp-logica.
+  async obtenerPatrones(): Promise<PatronesFlujo> { throw new Error(METAS_EN_CONSTRUCCION); }
+  async crearMeta(_datos: NuevaMeta): Promise<Meta> { throw new Error(METAS_EN_CONSTRUCCION); }
+  async obtenerMeta(): Promise<Meta | null> { return null; }
+  async cancelarMeta(_metaId: string): Promise<Meta> { throw new Error(METAS_EN_CONSTRUCCION); }
+  async previsualizarPixMeta(_metaId: string, _clavePix: string): Promise<PreviewPixMeta> { throw new Error(METAS_EN_CONSTRUCCION); }
   async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> { return this.estado.propuestas[id] ? this.copia(id) : undefined; }
   async obtenerRevision(id: string): Promise<RevisionEscudo | undefined> { const r = this.estado.revisiones[id]; return r ? structuredClone(r) : undefined; }
 

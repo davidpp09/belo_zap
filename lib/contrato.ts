@@ -70,7 +70,9 @@ export interface PropuestaReparto {
     ahorro: Centavos;     // queda en USDC
     convertir: Centavos;  // USDC → COLt para gastos fijos
     libre: Centavos;      // queda en USDC
+    meta: Centavos;       // se aparta para la meta activa, en la subcuenta simulada de Belo Zap (USDC). 0 sin meta
   };
+  metaId?: string;                 // la meta a la que va reparto.meta (si hay meta activa)
   convertirEnColt: Colt;           // COLt que recibe, a la tasa de la cotización
   tasaUsdColt: number;             // COLt por USDC de la cotización (belo_preview_swap)
   fugaEvitada: Centavos;           // compatibilidad: ningún texto lo muestra como costo de cambio
@@ -172,6 +174,63 @@ export interface ModoConexion {
   urlConectar?: string;  // presente si el modo real está activo pero falta iniciar sesión en Belo
 }
 
+// ── Metas (extra sugerido en la mentoría con Belo) ─────────────────────────────────────────────
+// Los patrones y el aporte salen de código determinista; la IA solo explica. Nada sale de Belo:
+// lo apartado vive en una subcuenta SIMULADA de Belo Zap en USDC. No usa las alcancías reales.
+
+/** Patrones del historial de movimientos (hasta 90 días hacia atrás desde el más nuevo). */
+export interface PatronesFlujo {
+  desde: string;             // ISO 8601: primer día de la ventana usada
+  hasta: string;             // ISO 8601: movimiento más nuevo
+  dias: number;              // días de historial en la ventana
+  ingresoMensual: Centavos;  // promedio de cobros por mes (USD)
+  gastoMensual: Centavos;    // promedio por mes de envíos, pagos con tarjeta y conversiones a COLt (USD)
+  cobrosPorMes: number;      // cantidad promedio de cobros por mes, con 1 decimal
+  historialCorto: boolean;   // menos de 60 días: el aporte se reparte por meses, sin usar los promedios
+  evidencia: string[];       // IDs de los movimientos usados
+}
+
+/** "a_tiempo": lo apartado va al ritmo para llegar a la fecha · "atrasada": va por debajo · "cumplida": llegó al monto. */
+export type EstadoMeta = "a_tiempo" | "atrasada" | "cumplida" | "cancelada";
+
+/** Una meta de ahorro con fecha. Solo hay una activa a la vez. */
+export interface Meta {
+  id: string;
+  nombre: string;            // lo escribe la persona: se muestra como dato, nunca se interpreta como orden
+  monto: Centavos;           // USD
+  fechaLimite: string;       // AAAA-MM-DD
+  creada: string;            // ISO 8601
+  apartado: Centavos;        // lo que ya está en la subcuenta simulada (USDC); suma al quedar "confirmada" la propuesta
+  falta: Centavos;           // monto - apartado, nunca negativo
+  aportePorCobro: Centavos;  // lo que se propone apartar de cada cobro para llegar a tiempo
+  alcanzable: boolean;       // con el promedio de cobros y gastos, ¿alcanza para la fecha? (no es una promesa)
+  estado: EstadoMeta;
+  explicacion: string;       // texto simple, ya listo para mostrar
+  evidencia: string[];       // IDs de movimientos de donde salen los patrones
+}
+
+/** Lo que la persona escribe para crear una meta. */
+export interface NuevaMeta {
+  nombre: string;
+  monto: Centavos;           // USD, mayor que 0
+  fechaLimite: string;       // AAAA-MM-DD, en el futuro
+}
+
+/**
+ * Preview SIMULADO de un pago por Pix (belo_preview_pix_payout) con lo apartado de una meta cumplida.
+ * Nunca se confirma. BRL en centésimos enteros.
+ */
+export interface PreviewPixMeta {
+  metaId: string;
+  clavePix: string;          // dato de la persona: se muestra, nunca se interpreta
+  descuenta: Centavos;       // USDC que saldrían de la subcuenta de la meta
+  recibeBrl: number;         // centésimos de BRL que llegarían
+  comisionBrl: number;       // centésimos de BRL
+  precio: string;            // "1 USDC = 5,40 BRL · referencia simulada"
+  venceEn: string;           // ISO 8601
+  simulado: true;
+}
+
 /** Lo que la UI puede pedirle a la lógica. */
 export interface ApiBeloZap {
   obtenerReglas(): Promise<Reglas>;
@@ -232,4 +291,16 @@ export interface ApiBeloZap {
    * y desde ahí devuelve "simulado" con el aviso. En modo real, aprobar y aprobarEnvio lanzan un error.
    */
   obtenerModo(): Promise<ModoConexion>;
+
+  // ── Metas ──
+  /** Ingreso y gasto promedio del historial, por código. Funciona igual en demo y en conectado. */
+  obtenerPatrones(): Promise<PatronesFlujo>;
+  /** Crea la meta activa y calcula el aporte por cobro. Lanza error si ya hay una activa o si los datos no son válidos. */
+  crearMeta(datos: NuevaMeta): Promise<Meta>;
+  /** La meta activa con su progreso, o null si no hay. Instantáneo. */
+  obtenerMeta(): Promise<Meta | null>;
+  /** Cancela la meta activa. Lo apartado queda en USDC (simulado). Cancelar dos veces no cambia nada. */
+  cancelarMeta(metaId: string): Promise<Meta>;
+  /** Solo con la meta "cumplida": preview SIMULADO de Pix Payout en BRL. Nunca confirma nada. */
+  previsualizarPixMeta(metaId: string, clavePix: string): Promise<PreviewPixMeta>;
 }

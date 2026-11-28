@@ -87,7 +87,7 @@ export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promi
     llaveIdempotencia: d.nuevaLlave(),
     estado: "creada" as const,
     cobro: h.cobro,
-    reparto: { impuestos: reparto.impuestos, ahorro: reparto.ahorro, convertir: reparto.convertir, libre: reparto.libre },
+    reparto: { impuestos: reparto.impuestos, ahorro: reparto.ahorro, convertir: reparto.convertir, libre: reparto.libre, meta: 0 },
     convertirEnColt: cotizacion?.recibeColt ?? convertirEnColt(reparto.convertir, tasa),
     tasaUsdColt: tasa,
     fugaEvitada: reparto.fugaEvitada,
