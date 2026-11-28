@@ -54,3 +54,40 @@ describe("limpiarRespuesta", () => {
     expect(limpiarRespuesta("belo_preview_swap", cotizacion)).toBe(cotizacion);
   });
 });
+
+// Forma observada en el MCP real el 28 nov 2026: { data: [...] } en vez de { balances } / { transactions }.
+describe("limpiarRespuesta con la forma real de Belo", () => {
+  it("traduce data[].currencyCode/available a balances y quita rendimientos", () => {
+    const limpia = limpiarRespuesta("belo_get_balances", {
+      data: [
+        { currencyCode: "MEXt", name: "Peso", type: "fiat", decimals: 2, available: "120.50",
+          earned: { total: "3", today: "0", month: "1" }, yield: { rate: "0.05" } },
+      ],
+    });
+
+    expect(limpia).toEqual({
+      balances: [{ currency: "MEXt", amount: "120.50" }],
+      yield: { rate: "0" },
+      earned: { total: "0", today: "0", month: "0" },
+      updatedAt: undefined,
+    });
+  });
+
+  it("traduce data[] y la paginación real, sin el recibo ni la contraparte", () => {
+    const { receipt: _r, ...sinRecibo } = transaccion;
+    const limpia = limpiarRespuesta("belo_list_transactions", {
+      data: [{ ...sinRecibo, receipt: { counterparty: { name: "Nombre Real De Alguien" } }, approval: null }],
+      pagination: { total: 120, limit: 50, currentPage: 2, nextPage: 3, prevPage: 1 },
+    }) as { transactions: Record<string, unknown>[]; pagination: unknown };
+
+    expect(JSON.stringify(limpia)).not.toContain("Nombre Real");
+    expect(limpia.transactions).toHaveLength(1);
+    expect(limpia.transactions[0]).not.toHaveProperty("receipt");
+    expect(limpia.pagination).toEqual({ page: 2, limit: 50, total: 120, totalPages: 3 });
+  });
+
+  it("una respuesta sin lista no rompe: devuelve listas vacías", () => {
+    expect(limpiarRespuesta("belo_get_balances", {})).toMatchObject({ balances: [] });
+    expect(limpiarRespuesta("belo_list_transactions", {})).toMatchObject({ transactions: [] });
+  });
+});
