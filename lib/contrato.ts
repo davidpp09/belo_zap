@@ -5,6 +5,9 @@
 export type Centavos = number;
 export type Moneda = "USD" | "USDC" | "COP";
 
+/** Pesos colombianos enteros (sin centavos). */
+export type PesosCop = number;
+
 /** Reglas que define la persona (pantalla 1). */
 export interface Reglas {
   umbralCobro: Centavos;            // aplicar reparto desde este cobro
@@ -34,6 +37,19 @@ export interface Movimiento {
   moneda: Moneda;
   contraparte: string;    // "Cliente Studio NY", "Mamá", "Netflix"…
   canal?: "deel" | "ach" | "belotag" | "tarjeta" | "transferencia";
+}
+
+/** Saldo de una moneda (imita account.balances). La moneda define la unidad del monto. */
+export type Saldo =
+  | { moneda: "USDC"; disponible: Centavos }
+  | { moneda: "COP"; disponible: PesosCop };
+
+/** Saldos de la cuenta (pantalla 0 y saldo resultante de la pantalla 3). */
+export interface Saldos {
+  saldos: Saldo[];
+  totalEnUsd: Centavos;   // USDC + COP a la tasa simulada; lo calcula la lógica, nunca la UI
+  tasaUsdCop: number;
+  actualizado: string;    // ISO 8601
 }
 
 /** Tarjeta de propuesta tras un cobro (pantalla 2). */
