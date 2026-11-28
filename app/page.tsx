@@ -1,4 +1,59 @@
-// Página mínima para que el proyecto compile. La UI real se construye en la rama ui-ux.
-export default function Home() {
-  return <main>Belo Zap</main>;
+"use client";
+
+import { useRouter } from "next/navigation";
+import escenarios from "@/data/escenarios.json";
+import type { ResultadoCobro } from "@/lib/contrato";
+import { ListaMovimientos } from "@/components/inicio/ListaMovimientos";
+import { InicioCargando } from "@/components/inicio/InicioCargando";
+import { NavInferior } from "@/components/inicio/NavInferior";
+import { NotaConcepto } from "@/components/inicio/NotaConcepto";
+import { SaldoTotal } from "@/components/inicio/SaldoTotal";
+import { TarjetaBeloZap } from "@/components/inicio/TarjetaBeloZap";
+import { EstadoError } from "@/components/ui/EstadoError";
+import { leerInicio } from "./_datos/inicio";
+import { useAccion } from "./_hooks/useAccion";
+import { useCarga } from "./_hooks/useCarga";
+
+function idDeResultado(resultado: ResultadoCobro): string {
+  return resultado.tipo === "propuesta"
+    ? resultado.propuesta.id
+    : resultado.operacionId;
+}
+
+export default function Inicio() {
+  const router = useRouter();
+  const { carga, reintentar } = useCarga(() => leerInicio(), "inicio");
+  const cobro = useAccion();
+
+  async function simularCobro() {
+    const resultado = await cobro.ejecutar((servicio) =>
+      servicio.simularCobro(escenarios.cobroDemo.monto),
+    );
+    if (resultado) router.push(`/propuesta/${idDeResultado(resultado)}`);
+  }
+
+  return (
+    <>
+      <main className="flex flex-col gap-8 px-5 pt-8 pb-8">
+        {carga.estado === "cargando" && <InicioCargando />}
+        {carga.estado === "error" && (
+          <EstadoError mensaje={carga.mensaje} onReintentar={reintentar} />
+        )}
+        {carga.estado === "listo" && <SaldoTotal saldos={carga.datos.saldos} />}
+
+        <TarjetaBeloZap
+          onSimularCobro={simularCobro}
+          simulando={cobro.enCurso}
+          error={cobro.error}
+        />
+
+        {carga.estado === "listo" && (
+          <ListaMovimientos movimientos={carga.datos.movimientos} />
+        )}
+
+        <NotaConcepto />
+      </main>
+      <NavInferior activa="Inicio" />
+    </>
+  );
 }
