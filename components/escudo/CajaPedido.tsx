@@ -34,7 +34,7 @@ export function CajaPedido({ onRevisar, revisando, error }: Props) {
         maxLength={500}
         value={texto}
         onChange={(evento) => setTexto(evento.target.value)}
-        placeholder="Por ejemplo: mandale 300 a mi mamá"
+        placeholder="Por ejemplo: mándale 300 a mi mamá"
         className="resize-none rounded-control border border-borde bg-superficie p-4 text-base text-texto placeholder:text-texto-suave focus:border-acento focus:outline-none"
       />
 
