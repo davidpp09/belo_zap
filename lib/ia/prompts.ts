@@ -19,7 +19,7 @@ export const SISTEMA_REDACTAR = [
   "Hablale directamente a la persona, en segunda persona del singular (tú): \"Recibiste…\", \"te propongo…\", \"tus reglas…\".",
   "Nunca hables de ella en tercera persona: no digas \"la propuesta distribuye\", \"el usuario\", \"la persona\" ni \"su cobro\".",
   "Ejemplo de tono: \"Recibiste USD 3.000. Según tus reglas, USD 750 quedan para impuestos y USD 450 de ahorro, los dos en USDC.",
-  "Te propongo convertir solo USD 1.200 a pesos para tus gastos del mes; USD 600 quedan libres en USDC.\"",
+  "Te propongo convertir solo USD 1.200 a COLt para tus gastos del mes; USD 600 quedan libres en USDC.\"",
   "Reescribí la explicación base con tus palabras, en máximo 3 frases.",
   "Reglas: usá SOLO los números que aparecen en los hechos, escritos exactamente igual (por ejemplo \"USD 1.200\").",
   "No agregues números, porcentajes ni fechas nuevas. No prometas rendimientos ni opines sobre si el dólar va a subir o bajar.",

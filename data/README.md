@@ -6,7 +6,7 @@ Todo es ficticio. Imita las herramientas del MCP V1 de Belo para poder cambiar a
 |---|---|---|
 | `account.activity.json` | `account.activity` | 40 movimientos de Andrea (ago–nov 2026), montos en centavos USDC |
 | `account.balances.json` | `account.balances` | Saldos actuales; el USDC cuadra con los movimientos |
-| `exchange.fx.json` | `exchange.fx` | Tasa USD/COP simulada (4.000) |
+| `exchange.fx.json` | `exchange.fx` | Tasa USDC/COLt simulada (4.000) |
 | `card.manage.json` | `card.manage` | Estado de la tarjeta |
 | `reglas.default.json` | — | Reglas por defecto del PRD (sección 4) |
 | `escenarios.json` | — | Cobro de la demo (`mov_041`), pedido de estafa y envío legítimo |

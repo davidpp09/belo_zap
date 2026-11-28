@@ -4,14 +4,14 @@ import saldos from "@/data/account.balances.json";
 import escenarios from "@/data/escenarios.json";
 import fx from "@/data/exchange.fx.json";
 import type { Centavos, Movimiento } from "@/lib/contrato";
-import { convertirEnCop } from "@/lib/dinero/conversion";
+import { convertirEnColt } from "@/lib/dinero/conversion";
 import { asegurarEntero } from "@/lib/dinero/centavos";
 import { ErrorConexion } from "@/lib/operaciones/reintentos";
 import type { McpBelo, RespuestaSaldos, ResultadoEnvio, ResultadoRamp, SnapshotMcp } from "./tipos";
 
 const BASE = actividad.movimientos as Movimiento[];
 const SALDO_USDC_BASE = saldos.saldos.find((s) => s.moneda === "USDC")?.disponible ?? 0;
-const SALDO_COP_BASE = saldos.saldos.find((s) => s.moneda === "COP")?.disponible ?? 0;
+const SALDO_COLT_BASE = saldos.saldos.find((s) => s.moneda === "COLt")?.disponible ?? 0;
 const FECHA_DEMO = Date.parse(escenarios.cobroDemo.fecha);
 const PASO_MS = 5 * 60 * 1000;
 
@@ -51,16 +51,16 @@ export class McpSimulado implements McpBelo {
 
   async accountBalances(): Promise<RespuestaSaldos> {
     this.llamadas.push("account.balances");
-    let cop = SALDO_COP_BASE;
-    for (const r of Object.values(this.s.rampHechas)) cop += r.recibidoCop;
+    let cop = SALDO_COLT_BASE;
+    for (const r of Object.values(this.s.rampHechas)) cop += r.recibidoColt;
     const ultimo = this.s.movimientosNuevos.at(-1)?.fecha;
     return {
-      saldos: [{ moneda: "USDC", disponible: this.saldoUsdc() }, { moneda: "COP", disponible: cop }],
+      saldos: [{ moneda: "USDC", disponible: this.saldoUsdc() }, { moneda: "COLt", disponible: cop }],
       actualizado: ultimo && ultimo > saldos.actualizado ? ultimo : saldos.actualizado,
     };
   }
 
-  async exchangeFx(par: "USD/COP") {
+  async exchangeFx(par: "USDC/COLt") {
     this.llamadas.push("exchange.fx");
     return { par, tasa: fx.tasa };
   }
@@ -74,9 +74,9 @@ export class McpSimulado implements McpBelo {
 
     asegurarEntero(montoUsd, "El monto a convertir");
     if (montoUsd > this.saldoUsdc()) throw new Error("Saldo USDC insuficiente para convertir");
-    const mov = this.agregar({ tipo: "conversion", monto: montoUsd, moneda: "USDC", contraparte: "Conversión a COP" });
+    const mov = this.agregar({ tipo: "conversion", monto: montoUsd, moneda: "USDC", contraparte: "Conversión a COLt" });
     const r: ResultadoRamp = {
-      llaveIdempotencia, movimientoId: mov.id, montoUsd, tasa: fx.tasa, recibidoCop: convertirEnCop(montoUsd, fx.tasa),
+      llaveIdempotencia, movimientoId: mov.id, montoUsd, tasa: fx.tasa, recibidoColt: convertirEnColt(montoUsd, fx.tasa),
     };
     this.s.rampHechas[llaveIdempotencia] = r;
     if (falla === "despues") throw new ErrorConexion("Se cortó la conexión antes de la respuesta");

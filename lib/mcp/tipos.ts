@@ -12,7 +12,7 @@ export interface ResultadoRamp {
   llaveIdempotencia: string;
   movimientoId: string;
   montoUsd: Centavos;
-  recibidoCop: number;
+  recibidoColt: number;
   tasa: number;
 }
 
@@ -31,7 +31,7 @@ export interface McpBelo {
   /** account.balances */
   accountBalances(): Promise<RespuestaSaldos>;
   /** exchange.fx */
-  exchangeFx(par: "USD/COP"): Promise<{ par: "USD/COP"; tasa: number }>;
+  exchangeFx(par: "USDC/COLt"): Promise<{ par: "USDC/COLt"; tasa: number }>;
   /** ramp.fiat_crypto: USDC → COP. Idempotente por llave. */
   rampFiatCrypto(p: { llaveIdempotencia: string; montoUsd: Centavos }): Promise<ResultadoRamp>;
   /** transaction.approve: registra la aprobación explícita de la persona. */

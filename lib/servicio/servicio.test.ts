@@ -23,7 +23,7 @@ describe("ServicioBeloZap: flujo de la demo", () => {
     expect(p.estado).toBe("pendiente");
     const c = await s.aprobar(p.id, p.llaveIdempotencia);
     expect(c.estado).toBe("confirmada");
-    expect(c.explicacion).toContain("COP 4.800.000");
+    expect(c.explicacion).toContain("COLt 4.800.000");
     const traza = await s.obtenerTraza(p.id);
     expect(traza.map((t) => t.agente)).toEqual(["orquestador", "explorer", "shadow", "juez", "persona"]);
   });

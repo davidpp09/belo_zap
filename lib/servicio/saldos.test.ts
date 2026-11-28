@@ -14,14 +14,14 @@ async function propuestaDe(r: Promise<ResultadoCobro>): Promise<PropuestaReparto
   return x.propuesta;
 }
 
-const saldo = (s: Saldos, moneda: "USDC" | "COP") => s.saldos.find((x) => x.moneda === moneda)?.disponible;
+const saldo = (s: Saldos, moneda: "USDC" | "COLt") => s.saldos.find((x) => x.moneda === moneda)?.disponible;
 
 describe("obtenerSaldos", () => {
   it("al inicio refleja data/account.balances.json y calcula el total con la tasa simulada", async () => {
     const s = await crear().obtenerSaldos();
-    expect(s.saldos).toEqual([{ moneda: "USDC", disponible: 51404 }, { moneda: "COP", disponible: 412000 }]);
-    expect(s.tasaUsdCop).toBe(4000);
-    expect(s.totalEnUsd).toBe(51404 + 10300); // COP 412.000 / 4.000 = USD 103
+    expect(s.saldos).toEqual([{ moneda: "USDC", disponible: 51404 }, { moneda: "COLt", disponible: 412000 }]);
+    expect(s.tasaUsdColt).toBe(4000);
+    expect(s.totalEnUsd).toBe(51404 + 10300); // COLt 412.000 / 4.000 = USD 103
     expect(s.actualizado).toBe("2026-11-27T23:59:00Z");
   });
 
@@ -31,7 +31,7 @@ describe("obtenerSaldos", () => {
     await svc.aprobar(p.id, p.llaveIdempotencia);
     const s = await svc.obtenerSaldos();
     expect(saldo(s, "USDC")).toBe(51404 + 300000 - 120000);
-    expect(saldo(s, "COP")).toBe(412000 + 4_800_000);
+    expect(saldo(s, "COLt")).toBe(412000 + 4_800_000);
     const conversion = (await svc.mcp.accountActivity()).at(-1);
     expect(s.actualizado).toBe(conversion?.fecha);
   });
@@ -50,7 +50,7 @@ describe("obtenerSaldos", () => {
     const p = await propuestaDe(svc.simularCobro(300000));
     await svc.rechazar(p.id);
     const s = await svc.obtenerSaldos();
-    expect(saldo(s, "COP")).toBe(412000);
+    expect(saldo(s, "COLt")).toBe(412000);
     expect(saldo(s, "USDC")).toBe(51404 + 300000);
   });
 
@@ -59,7 +59,7 @@ describe("obtenerSaldos", () => {
     const p = await propuestaDe(svc.simularCobro(300000));
     await svc.aprobar(p.id, p.llaveIdempotencia);
     await svc.aprobar(p.id, p.llaveIdempotencia);
-    expect(saldo(await svc.obtenerSaldos(), "COP")).toBe(412000 + 4_800_000);
+    expect(saldo(await svc.obtenerSaldos(), "COLt")).toBe(412000 + 4_800_000);
   });
 
   it("los saldos sobreviven a una recarga de la página", async () => {

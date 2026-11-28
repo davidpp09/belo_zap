@@ -17,13 +17,13 @@ describe("McpSimulado: lecturas", () => {
   it("account.balances y exchange.fx salen de data/", async () => {
     const mcp = new McpSimulado();
     expect(await usdc(mcp)).toBe(51404);
-    expect((await mcp.exchangeFx("USD/COP")).tasa).toBe(4000);
+    expect((await mcp.exchangeFx("USDC/COLt")).tasa).toBe(4000);
   });
 
   it("registra cada herramienta llamada", async () => {
     const mcp = new McpSimulado();
     await mcp.accountActivity();
-    await mcp.exchangeFx("USD/COP");
+    await mcp.exchangeFx("USDC/COLt");
     expect(mcp.llamadas).toEqual(["account.activity", "exchange.fx"]);
   });
 });
@@ -41,7 +41,7 @@ describe("McpSimulado: cobro entrante y conversión", () => {
     const mcp = new McpSimulado();
     mcp.simularCobroEntrante(300000, "Cliente Studio NY", "deel");
     const r = await mcp.rampFiatCrypto({ llaveIdempotencia: "k1", montoUsd: 120000 });
-    expect(r.recibidoCop).toBe(4_800_000);
+    expect(r.recibidoColt).toBe(4_800_000);
     const movs = await mcp.accountActivity();
     expect(movs.at(-1)).toMatchObject({ tipo: "conversion", monto: 120000, id: r.movimientoId });
     expect(await usdc(mcp)).toBe(51404 + 300000 - 120000);
