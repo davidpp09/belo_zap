@@ -11,6 +11,7 @@ import { EtiquetaModo } from "@/components/inicio/EtiquetaModo";
 import { NotaConcepto } from "@/components/inicio/NotaConcepto";
 import { SaldoTotal } from "@/components/inicio/SaldoTotal";
 import { TarjetaBeloZap } from "@/components/inicio/TarjetaBeloZap";
+import { TarjetaMeta } from "@/components/inicio/TarjetaMeta";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { leerInicio } from "./_datos/inicio";
 import { useAccion } from "./_hooks/useAccion";
@@ -56,6 +57,8 @@ export default function Inicio() {
         />
 
         {aviso && <AvisoCobro resultado={aviso} />}
+
+        {carga.estado === "listo" && <TarjetaMeta meta={carga.datos.meta} />}
 
         {carga.estado === "listo" && (
           <ListaMovimientos movimientos={carga.datos.movimientos} />
