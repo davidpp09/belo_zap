@@ -8,7 +8,7 @@ import type { Senal } from "@/lib/escudo/senales";
 import * as t from "@/lib/explicacion/plantillas";
 import { redactarConRespaldo } from "@/lib/ia/respaldo";
 import type { ProveedorIa } from "@/lib/ia/tipos";
-import type { McpBelo } from "@/lib/mcp/tipos";
+import type { CotizacionConversion, McpBelo } from "@/lib/mcp/tipos";
 import { transicionar } from "@/lib/operaciones/estados";
 import { explorarCobro } from "./explorer";
 import { juzgarCobro } from "./juez";
@@ -27,7 +27,7 @@ export interface DepsGranja {
 export { procesarEnvio } from "./envio";
 
 export type ResultadoGranja =
-  | { tipo: "propuesta"; propuesta: PropuestaReparto; traza: PasoTraza[] }
+  | { tipo: "propuesta"; propuesta: PropuestaReparto; traza: PasoTraza[]; cotizacion?: CotizacionConversion }
   | { tipo: "aviso"; cobro: Movimiento; explicacion: string; traza: PasoTraza[] }
   | { tipo: "escalado"; cobro: Movimiento; senales: Senal[]; explicacion: string; traza: PasoTraza[] };
 
@@ -79,14 +79,16 @@ export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promi
     return { tipo: "aviso", cobro: h.cobro, explicacion: t.explicarBajoUmbral(h.cobro.monto, d.reglas.umbralCobro), traza };
   }
 
-  const tasa = await d.mcp.tasaUsdColt(); // cotización de belo_preview_swap (USDC/COLt)
+  // Cotización real de Belo (belo_preview_swap): los COLt que se muestran son los que cotiza Belo.
+  const cotizacion = reparto.convertir > 0 ? await d.mcp.pedirConversion(reparto.convertir) : undefined;
+  const tasa = cotizacion?.tasa ?? (await d.mcp.tasaUsdColt());
   const base = {
     id: d.nuevoId("prop"),
     llaveIdempotencia: d.nuevaLlave(),
     estado: "creada" as const,
     cobro: h.cobro,
     reparto: { impuestos: reparto.impuestos, ahorro: reparto.ahorro, convertir: reparto.convertir, libre: reparto.libre },
-    convertirEnColt: convertirEnColt(reparto.convertir, tasa),
+    convertirEnColt: cotizacion?.recibeColt ?? convertirEnColt(reparto.convertir, tasa),
     tasaUsdColt: tasa,
     fugaEvitada: reparto.fugaEvitada,
     faltaParaGastos: reparto.faltaParaGastos,
@@ -94,5 +96,5 @@ export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promi
   };
   traza.push({ agente: "juez", accion: "Las reglas deciden: cumple, propone y pide aprobación. La IA no decide.", resultado: "ok" });
   const propuesta: PropuestaReparto = transicionar({ ...base, explicacion: t.explicarPropuesta(base) }, "pendiente");
-  return { tipo: "propuesta", propuesta, traza };
+  return { tipo: "propuesta", propuesta, traza, cotizacion };
 }

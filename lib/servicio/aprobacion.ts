@@ -11,11 +11,18 @@ export async function ejecutarAprobacion(
   mcp: McpBelo,
   p: PropuestaReparto,
   dormir?: (ms: number) => Promise<void>,
+  cotizacionId?: string, // cotización vigente ya mostrada: se confirma esa
 ): Promise<Ejecucion> {
   const base = { operacionId: p.id, llave: p.llaveIdempotencia };
   if (p.reparto.convertir === 0) return { ...base, estado: "confirmada", intentos: 1 }; // nada que pedir en Belo
+  if (cotizacionId) {
+    const ej = await confirmarEnBelo(mcp, "swap", base, cotizacionId, dormir);
+    if (!vencio(ej)) return ej; // si venció justo, se pide una nueva (como Belo: se actualiza sola)
+  }
   return pedirYConfirmar(mcp, "swap", base, () => mcp.pedirConversion(p.reparto.convertir), dormir);
 }
+
+const vencio = (ej: Ejecucion) => ej.estado === "fallida" && /venci/i.test(ej.detalle ?? "");
 
 /** Revalida una desconocida: si ya había cotización en Belo, reconfirma esa misma (no pide otra). */
 export async function revalidarAprobacion(
@@ -24,8 +31,8 @@ export async function revalidarAprobacion(
   previa: Ejecucion | undefined,
   dormir?: (ms: number) => Promise<void>,
 ): Promise<Ejecucion> {
-  if (!previa?.transaccionId) return ejecutarAprobacion(mcp, p, dormir);
-  return confirmarEnBelo(mcp, "swap", { operacionId: p.id, llave: p.llaveIdempotencia }, previa.transaccionId, dormir);
+  // Reconfirma la misma transacción (si se creó, Belo devuelve esa); si la cotización venció sin crearse, pide otra.
+  return ejecutarAprobacion(mcp, p, dormir, previa?.transaccionId);
 }
 
 /** Pasa la propuesta al estado de la ejecución y mantiene la cola de fallos al día. */

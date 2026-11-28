@@ -10,6 +10,7 @@ import type { Almacen } from "@/lib/persistencia/almacen";
 import { cargarEstado, type EstadoApp, type Ejecucion, type FalloEnCola, guardarEstado } from "@/lib/persistencia/estado";
 import { ejecutarAprobacion, aplicarEjecucion, revalidarAprobacion } from "./aprobacion";
 import { GestorAprobacionBelo } from "./aprobacion-belo";
+import { renovarCotizacionSiVencio } from "./cotizacion-vigente";
 import { cancelar } from "./cancelacion";
 import { leerMovimientos, LIMITE_MOVIMIENTOS_DEFECTO } from "./movimientos";
 import { GestorEnvios } from "./envios";
@@ -64,10 +65,16 @@ export class ServicioBeloZap implements ApiBeloZap {
   async aprobar(propuestaId: string, llave: string): Promise<PropuestaReparto> {
     const p = this.propuesta(propuestaId);
     if (llave !== p.llaveIdempotencia) throw new Error("La llave no corresponde a esta propuesta");
+    let cotizacionId: string | undefined;
+    if (!this.registro.obtener(llave) && p.estado === "pendiente") {
+      const r = await renovarCotizacionSiVencio({ estado: () => this.estado, mcp: this.mcp, guardar: () => this.guardar(), ahora: (this.op.reloj ?? Date.now)() }, propuestaId);
+      if (r.reconfirmar) return this.copia(propuestaId); // cambió más de 2 %: la persona vuelve a aprobar
+      cotizacionId = r.cotizacionId;
+    }
     await this.registro.ejecutarUnaVez(llave, async () => {
       const actual = this.propuesta(propuestaId);
       if (actual.estado !== "pendiente") throw new Error(`La propuesta está ${actual.estado}, no se puede aprobar`);
-      const ej = await ejecutarAprobacion(this.mcp, actual, this.op.dormir);
+      const ej = await ejecutarAprobacion(this.mcp, actual, this.op.dormir, cotizacionId);
       this.aplicar(propuestaId, ej, ej.estado === "esperando_aprobacion" ? `Andrea aprueba en Belo Zap; se pidió la conversión en Belo (${ej.transaccionId}) y espera el link de aprobación` : "Andrea aprueba");
       return ej;
     });
@@ -120,21 +127,11 @@ export class ServicioBeloZap implements ApiBeloZap {
   async aprobarConCodigo(id: string, codigo: string): Promise<OperacionAprobable> { return this.belo.aprobarConCodigo(id, codigo); }
   async consultarOperacion(id: string): Promise<OperacionAprobable> { return this.belo.consultar(id); }
 
-  async obtenerTraza(operacionId: string): Promise<PasoTraza[]> {
-    return structuredClone(this.estado.trazas[operacionId] ?? []);
-  }
-
-  async obtenerSaldos(): Promise<Saldos> {
-    return leerSaldos(this.mcp);
-  }
-
-  async obtenerMovimientos(limite: number = LIMITE_MOVIMIENTOS_DEFECTO): Promise<Movimiento[]> {
-    return leerMovimientos(this.mcp, limite);
-  }
-
-  async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> {
-    return this.estado.propuestas[id] ? this.copia(id) : undefined;
-  }
+  // Lecturas instantáneas (sin IA ni Belo, salvo saldos y movimientos)
+  async obtenerTraza(id: string): Promise<PasoTraza[]> { return structuredClone(this.estado.trazas[id] ?? []); }
+  async obtenerSaldos(): Promise<Saldos> { return leerSaldos(this.mcp); }
+  async obtenerMovimientos(limite: number = LIMITE_MOVIMIENTOS_DEFECTO): Promise<Movimiento[]> { return leerMovimientos(this.mcp, limite); }
+  async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> { return this.estado.propuestas[id] ? this.copia(id) : undefined; }
 
   colaFallos(): FalloEnCola[] { return structuredClone(this.estado.colaFallos); }
 
@@ -143,6 +140,7 @@ export class ServicioBeloZap implements ApiBeloZap {
     if (r.tipo === "propuesta") {
       this.estado.propuestas[r.propuesta.id] = r.propuesta;
       this.estado.trazas[r.propuesta.id] = r.traza;
+      if (r.cotizacion) this.estado.cotizaciones[r.propuesta.id] = r.cotizacion;
       this.guardar();
       this.textosIa.iniciar(r.propuesta.id);
       return { tipo: "propuesta", propuesta: structuredClone(r.propuesta) };

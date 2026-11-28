@@ -64,6 +64,7 @@ Pedido: `pairCode: "USDC/MEXt"`, `type: "BUY"`, `quoteCurrency: "MEXt"`, `quoteA
 - **En Belo Zap:**
   - El simulador devuelve esta misma forma (uuid, `status`, `price` con 18 decimales, sin `fee`) y la cotización vence a los 30 s; el link de aprobación, a los 15 min. Soporta el SELL de Andrea y el BUY observado.
   - El adaptador lee los decimales en forma exacta (BigInt): la tasa de la estimación se redondea a 2 decimales y lo que se recibe sale de `baseAmount`, en COLt enteros.
+  - **La propuesta muestra la cotización real** (los COLt de `baseAmount`) y se guarda. Al aprobar dentro de los 30 s se confirma esa misma cotización. Si venció, se pide una nueva para la misma operación (misma llave) y se actualizan los montos. Con un cambio de 2 % o menos se sigue al link sin preguntar; con más de 2 %, la propuesta vuelve a `"pendiente"` con los montos nuevos y la persona aprueba de nuevo.
 
 ### Errores (observado el 28 nov 2026)
 - **`belo_preview_swap` sin saldo:** el preview **valida el saldo antes de cotizar** y responde un error de **texto plano (no JSON)** en tres partes:

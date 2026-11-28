@@ -3,6 +3,7 @@ import reglasDefault from "@/data/reglas.default.json";
 import type { AprobacionBelo, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
 import { type SnapshotBelo, snapshotBeloVacio } from "@/lib/mcp/belo/snapshot";
+import type { CotizacionConversion } from "@/lib/mcp/tipos";
 import type { Almacen } from "./almacen";
 
 export { CLAVE_ESTADO } from "./almacen";
@@ -36,6 +37,7 @@ export interface EstadoApp {
   colaFallos: FalloEnCola[];
   trazas: Record<string, PasoTraza[]>;
   belo: SnapshotBelo; // simulación del MCP de Belo: transacciones, cotizaciones, códigos, tarjeta
+  cotizaciones: Record<string, CotizacionConversion>; // última cotización de Belo de cada propuesta (vence en ~30 s)
   contador: number;   // para IDs legibles: prop_001, esc_002…
 }
 
@@ -51,6 +53,7 @@ export function estadoInicial(): EstadoApp {
     colaFallos: [],
     trazas: {},
     belo: snapshotBeloVacio(),
+    cotizaciones: {},
     contador: 0,
   };
 }
@@ -79,6 +82,7 @@ function beloSeguro(b: unknown): SnapshotBelo {
     codigos: objeto(b.codigos),
     tarjetaCongelada: b.tarjetaCongelada === true,
     contador: Number.isSafeInteger(b.contador) ? (b.contador as number) : 0,
+    ...(Number.isSafeInteger(b.precio) && (b.precio as number) > 0 ? { precio: b.precio as number } : {}),
   } as SnapshotBelo;
 }
 
@@ -100,6 +104,7 @@ export function cargarEstado(almacen: Almacen): EstadoApp {
       ejecuciones: objeto(e.ejecuciones),
       trazas: objeto(e.trazas),
       belo: beloSeguro(e.belo),
+      cotizaciones: objeto(e.cotizaciones),
       contador: Number.isSafeInteger(e.contador) ? (e.contador as number) : 0,
     } as EstadoApp;
   } catch {

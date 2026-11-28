@@ -39,6 +39,9 @@ export const explicarCancelada = () => "Rechazaste la propuesta. No se movió na
 export const explicarEsperandoAprobacion = () =>
   "Listo, lo pedí en Belo. Para terminar, abrí el link de aprobación de Belo y confirmá con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.";
 
+export const explicarCotizacionCambio = (antes: number, ahora: number) =>
+  `La cotización de Belo cambió mientras tanto: ahora recibirías ${formatearColt(ahora)} (antes ${formatearColt(antes)}). Revisá los montos y tocá Aprobar de nuevo para seguir.`;
+
 export const explicarProcesando = () => "Aprobaste en Belo con tu código. Belo está procesando la operación.";
 
 export const explicarLinkVencido = () => "El link de aprobación de Belo venció y no se movió nada. Si todavía lo querés, pedilo de nuevo.";
