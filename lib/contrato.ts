@@ -78,6 +78,24 @@ export interface RevisionEscudo {
   puedeCongelarTarjeta: boolean;
 }
 
+/** Resultado de procesar un cobro: puede haber propuesta, o no. */
+export type ResultadoCobro =
+  | { tipo: "propuesta"; propuesta: PropuestaReparto }
+  | {
+      tipo: "sin_propuesta";       // cobro bajo el umbral: solo un aviso informativo
+      motivo: "bajo_umbral";
+      operacionId: string;          // para obtenerTraza
+      cobro: Movimiento;
+      explicacion: string;
+    }
+  | {
+      tipo: "escalado";             // el Shadow encontró cifras que no coinciden: decide la persona
+      operacionId: string;
+      cobro: Movimiento;
+      senales: { tipo: SenalRiesgo; detalle: string }[];
+      explicacion: string;
+    };
+
 /** Paso de la traza de la granja (para mostrar "de dónde salió cada número"). */
 export interface PasoTraza {
   agente: "orquestador" | "explorer" | "shadow" | "juez" | "persona";
@@ -89,9 +107,11 @@ export interface PasoTraza {
 export interface ApiBeloZap {
   obtenerReglas(): Promise<Reglas>;
   guardarReglas(r: Reglas): Promise<Reglas>;
-  simularCobro(montoUsd: Centavos): Promise<PropuestaReparto>;
+  simularCobro(montoUsd: Centavos): Promise<ResultadoCobro>;
   aprobar(propuestaId: string, llaveIdempotencia: string): Promise<PropuestaReparto>;
   rechazar(propuestaId: string): Promise<PropuestaReparto>;
+  /** "Ajustar": guarda las reglas nuevas, cancela la propuesta y genera otra con llave nueva. */
+  ajustar(propuestaId: string, reglas: Reglas): Promise<ResultadoCobro>;
   revisarEnvio(texto: string): Promise<RevisionEscudo>;
   congelarTarjeta(): Promise<{ congelada: boolean }>;
   obtenerTraza(operacionId: string): Promise<PasoTraza[]>;

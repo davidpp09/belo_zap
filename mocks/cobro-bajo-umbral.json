@@ -1,0 +1,7 @@
+{
+  "tipo": "sin_propuesta",
+  "motivo": "bajo_umbral",
+  "operacionId": "cob_001",
+  "cobro": { "id": "mov_041", "fecha": "2026-11-28T14:05:00Z", "tipo": "cobro", "monto": 40000, "moneda": "USDC", "contraparte": "Cliente Bodega Café", "canal": "ach" },
+  "explicacion": "Recibiste USD 400. Como es menor a tu umbral de USD 500, no propongo reparto: queda todo en USDC."
+}
