@@ -79,6 +79,18 @@ Pedido: `pairCode: "USDC/MEXt"`, `type: "BUY"`, `quoteCurrency: "MEXt"`, `quoteA
 - **Liquidación:** si una operación aprobada ya no tiene saldo al liquidarse (`failureReason: insufficient_funds` en `belo_get_transaction`, nombre de campo supuesto), queda `"fallida"` con el mismo mensaje en español.
 - **Consecuencia para la tasa:** como el preview pide saldo, cotizar 1 USDC para conocer la tasa falla si queda menos de 1 USDC. El adaptador usa la última tasa conocida en esa sesión; si no hay ninguna (página recién cargada y sin saldo), avisa en español.
 
+### Modo conectado de Belo Zap (observado el 28 nov 2026, cuenta real de David)
+Hallazgos al conectar `belo-real` con una cuenta real, desde el servidor local y por OAuth propio (no desde Claude Code):
+
+- **Forma real de las respuestas** (distinta de la que imitaba el simulador):
+  - `belo_get_balances` → `{ data: [{ currencyCode, name, type, decimals, available, earned, yield }] }`, una entrada por moneda (12), sin `updatedAt`. El simulador usaba `{ balances: [{ currency, amount }] }`.
+  - `belo_list_transactions` → `{ data: [...], pagination: { total, limit, currentPage, nextPage, prevPage } }`. Cada movimiento trae `receipt` (con `counterparty`, `fee`, `conversion`, `transactionHash`…), `approval` y `updatedAt`. El simulador usaba `transactions` y `pagination: { page, limit, total, totalPages }`.
+  - **Cómo lo manejamos:** el filtro de privacidad (`lib/belo-real/privacidad.ts`) acepta las dos formas y siempre entrega la del simulador; `totalPages` se calcula con `ceil(total / limit)`. El `receipt` completo (contraparte incluida) nunca sale del servidor.
+- **`belo_preview_swap` necesita `swaps:execute`.** Con solo `account:read transactions:read` Belo ni lista la herramienta (`MCP error -32602: Tool belo_preview_swap not found`). No existe un permiso de solo cotizar (ver `scopes_supported` en `/.well-known/oauth-protected-resource`). Por eso el login pide `swaps:execute` y la lista cerrada (`lib/belo-real/herramientas.ts`) bloquea `belo_confirm_*`. Nunca se pide `transfers:initiate`: las transferencias siguen simuladas.
+- **El login queda atado al host con que se hizo.** El cliente OAuth se registra con el redirect exacto (`http://localhost:3000/api/belo/callback` o `http://127.0.0.1:3000/...`). Si después se abre la app por el otro host, el servidor no reconoce el registro y pide entrar de nuevo. Usar siempre `localhost:3000`. Si cambian los permisos pedidos, el cliente también se registra de nuevo y el token viejo se descarta.
+- **El token no devuelve `offline_access` en su `scope`**, aunque sí trae `refresh_token`.
+- **El navegador puede pedir dos veces la vuelta del login** con el mismo `code` y `state`. La segunda ya no tiene `state` en curso: si el `state` es el último usado y hay tokens, se responde `?belo=conectado`.
+
 ### Monedas disponibles
 BTC, ETH, USDT, USDC, SOL y las stablecoins locales de Twin Finance: BRAt, ARGt, MEXt, CHLt, **COLt (peso colombiano)**, BOLt y PERt.
 
