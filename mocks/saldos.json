@@ -1,0 +1,9 @@
+{
+  "saldos": [
+    { "moneda": "USDC", "disponible": 51404 },
+    { "moneda": "COLt", "disponible": 412000 }
+  ],
+  "totalEnUsd": 61704,
+  "tasaUsdColt": 4000,
+  "actualizado": "2026-11-27T23:59:00Z"
+}

@@ -2,12 +2,29 @@
   "id": "prop_001",
   "llaveIdempotencia": "idem_prop_001",
   "estado": "confirmada",
-  "cobro": { "id": "mov_041", "fecha": "2026-11-28T14:05:00Z", "tipo": "cobro", "monto": 300000, "moneda": "USDC", "contraparte": "Cliente Studio NY", "canal": "deel" },
-  "reparto": { "impuestos": 75000, "ahorro": 45000, "convertir": 120000, "libre": 60000 },
-  "convertirEnCop": 4800000,
-  "tasaUsdCop": 4000,
+  "cobro": {
+    "id": "mov_041",
+    "fecha": "2026-11-28T14:05:00Z",
+    "tipo": "cobro",
+    "monto": 300000,
+    "moneda": "USDC",
+    "contraparte": "Cliente Studio NY",
+    "canal": "deel"
+  },
+  "reparto": {
+    "impuestos": 75000,
+    "ahorro": 45000,
+    "convertir": 120000,
+    "libre": 60000
+  },
+  "convertirEnColt": 4800000,
+  "tasaUsdColt": 4000,
   "fugaEvitada": 2700,
   "faltaParaGastos": 0,
-  "explicacion": "Listo: aprobaste el reparto de tu cobro de USD 3.000. USD 750 quedan para impuestos y USD 450 de ahorro, los dos en USDC. Te propongo convertir solo USD 1.200 a pesos para tus gastos del mes; USD 600 quedan libres en USDC. Si convirtieras todo hoy pagarías unos USD 27 de más en cambio.",
-  "evidencia": ["mov_041", "mov_038"]
+  "explicacion": "Listo: aprobaste el reparto de tu cobro de USD 3.000. Se convirtieron USD 1.200 y recibiste COLt 4.800.000. USD 750 quedan para impuestos, USD 450 de ahorro y USD 600 libres, todo en USDC.",
+  "evidencia": [
+    "mov_041",
+    "mov_038",
+    "tx_002"
+  ]
 }

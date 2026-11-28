@@ -3,8 +3,11 @@ import type { EstadoOperacion } from "@/lib/contrato";
 
 const TRANSICIONES: Record<EstadoOperacion, readonly EstadoOperacion[]> = {
   creada: ["pendiente", "bloqueada", "cancelada"],
-  pendiente: ["confirmada", "fallida", "cancelada", "desconocida"],
-  desconocida: ["confirmada", "fallida"], // se revalida; un corte de red no es un fallo
+  // pendiente → confirmada directo solo cuando no hay nada que ejecutar en Belo (p. ej., convertir 0)
+  pendiente: ["esperando_aprobacion", "confirmada", "fallida", "cancelada", "desconocida", "bloqueada"],
+  esperando_aprobacion: ["procesando", "cancelada", "fallida", "desconocida"], // link de Belo + código por correo
+  procesando: ["confirmada", "fallida", "desconocida"],
+  desconocida: ["esperando_aprobacion", "procesando", "confirmada", "fallida"], // se revalida; un corte de red no es un fallo
   confirmada: [],
   fallida: [],
   cancelada: [],

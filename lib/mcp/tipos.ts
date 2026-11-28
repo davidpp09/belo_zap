@@ -1,40 +1,52 @@
-// Firmas del MCP V1 de Belo. La lógica solo depende de esta interfaz:
-// cambiar al MCP real es escribir otra implementación, sin tocar la granja.
-import type { Centavos, Moneda, Movimiento } from "@/lib/contrato";
+// Puerto de dominio: lo que la granja y el servicio necesitan de Belo, ya en centavos y COLt enteros.
+// Lo implementa AdaptadorBelo sobre las herramientas del MCP real (o su simulación).
+import type { AprobacionBelo, Centavos, Colt, Movimiento, Saldo } from "@/lib/contrato";
+import type { EstadoTransaccion, TipoDireccion } from "./belo/tipos";
 
-export interface Saldo {
-  moneda: Moneda;
-  disponible: number; // USDC en centavos; COP en pesos
+/** Saldos de belo_get_balances: USDC en centavos, COLt en unidades enteras. */
+export interface RespuestaSaldos {
+  saldos: Saldo[];
+  actualizado: string; // ISO 8601
 }
 
-export interface ResultadoRamp {
-  llaveIdempotencia: string;
-  movimientoId: string;
-  montoUsd: Centavos;
-  recibidoCop: number;
-  tasa: number;
+export interface ContactoBelo {
+  id: string;
+  nombre: string;
+  destino: string; // como lo ve la persona y lo usa el escudo: "Mamá (belotag $marthab)"
+  direccion: { tipo: TipoDireccion; valor: string };
+}
+
+export interface SolicitudBelo {
+  transaccionId: string; // id del preview; se usa para confirmar
+  venceEn: string;
+}
+
+export interface CotizacionConversion extends SolicitudBelo {
+  tasa: number;     // COLt por USDC
+  recibeColt: Colt;
+}
+
+export interface EstadoBelo {
+  transaccionId: string;
+  estado: EstadoTransaccion;   // awaiting_approval | pending | success | failed
+  aprobacion?: AprobacionBelo; // mientras espera el link de aprobación
+  movimientoId?: string;       // cuando se liquidó (success)
+  motivo?: string;             // cuando falló: approval_expired, insufficient_funds…
 }
 
 export type EstadoTarjeta = "activa" | "congelada";
 
 export interface McpBelo {
-  /** account.activity */
-  accountActivity(): Promise<Movimiento[]>;
-  /** account.balances */
-  accountBalances(): Promise<Saldo[]>;
-  /** exchange.fx */
-  exchangeFx(par: "USD/COP"): Promise<{ par: "USD/COP"; tasa: number }>;
-  /** ramp.fiat_crypto: USDC → COP. Idempotente por llave. */
-  rampFiatCrypto(p: { llaveIdempotencia: string; montoUsd: Centavos }): Promise<ResultadoRamp>;
-  /** transaction.approve: registra la aprobación explícita de la persona. */
-  transactionApprove(p: { llaveIdempotencia: string; operacionId: string }): Promise<{ aprobada: true }>;
-  /** card.manage */
-  cardManage(accion: "estado" | "congelar"): Promise<{ estado: EstadoTarjeta }>;
-}
-
-/** Lo que el MCP simulado necesita guardar para sobrevivir a una recarga. */
-export interface SnapshotMcp {
-  movimientosNuevos: Movimiento[];
-  tarjetaCongelada: boolean;
-  rampHechas: Record<string, ResultadoRamp>;
+  movimientos(): Promise<Movimiento[]>;          // belo_list_transactions (solo liquidadas), en orden cronológico
+  saldos(): Promise<RespuestaSaldos>;            // belo_get_balances (sin rendimientos: CNV)
+  contactos(): Promise<ContactoBelo[]>;          // belo_list_contacts
+  tasaUsdColt(): Promise<number>;                // belo_preview_swap (USDC/COLt)
+  pedirConversion(montoUsd: Centavos): Promise<CotizacionConversion>;                       // belo_preview_swap
+  pedirEnvio(direccion: ContactoBelo["direccion"], monto: Centavos): Promise<SolicitudBelo>; // belo_preview_transfer
+  confirmar(tipo: "swap" | "transfer", transaccionId: string): Promise<EstadoBelo>;         // belo_confirm_*
+  consultar(transaccionId: string): Promise<EstadoBelo>;                                    // belo_get_transaction
+  /** SIMULADO: en el real la persona abre el link de Belo y escribe el código del correo. */
+  aprobarConCodigoSimulado(transaccionId: string, codigo: string): Promise<EstadoBelo>;
+  /** SIMULADO: el MCP real no tiene herramienta para congelar la tarjeta. */
+  congelarTarjetaSimulado(): Promise<{ estado: EstadoTarjeta }>;
 }

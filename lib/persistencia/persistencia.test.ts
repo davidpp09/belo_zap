@@ -20,12 +20,13 @@ describe("estado persistido", () => {
     expect(e.propuestas).toEqual({});
     expect(e.ejecuciones).toEqual({});
     expect(e.colaFallos).toEqual([]);
-    expect(e.tarjetaCongelada).toBe(false);
+    expect(e.belo.tarjetaCongelada).toBe(false);
+    expect(e.belo.transacciones).toEqual([]);
   });
 
   it("guarda y vuelve a cargar lo mismo", () => {
     const almacen = almacenMemoria();
-    const e = { ...estadoInicial(), tarjetaCongelada: true, contador: 7 };
+    const e = { ...estadoInicial(), belo: { ...estadoInicial().belo, tarjetaCongelada: true }, contador: 7 };
     guardarEstado(almacen, e);
     expect(cargarEstado(almacen)).toEqual(e);
   });

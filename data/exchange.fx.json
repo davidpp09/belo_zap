@@ -1,6 +1,6 @@
 {
-  "par": "USD/COP",
+  "par": "USDC/COLt",
   "tasa": 4000,
   "actualizado": "2026-11-27T23:59:00Z",
-  "_simulacion": { "nota": "Tasa simulada en pesos por dólar. convertirEnCop = USD × tasa, sin spread." }
+  "_simulacion": { "nota": "Tasa simulada en COLt por USDC. convertirEnColt = USD × tasa, sin spread." }
 }

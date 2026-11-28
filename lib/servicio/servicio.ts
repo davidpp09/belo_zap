@@ -1,21 +1,27 @@
 // Servicio que implementa el contrato con la UI. Corre en el navegador; persiste en localStorage.
 import escenarios from "@/data/escenarios.json";
-import type { ApiBeloZap, Centavos, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo } from "@/lib/contrato";
+import type { ApiBeloZap, Centavos, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
-import { type DepsGranja, procesarCobro, procesarEnvio } from "@/lib/granja/orquestador";
+import { type DepsGranja, procesarCobroRapido } from "@/lib/granja/orquestador";
 import type { ProveedorIa } from "@/lib/ia/tipos";
 import { McpSimulado } from "@/lib/mcp/simulado";
 import { RegistroIdempotente } from "@/lib/operaciones/idempotencia";
 import type { Almacen } from "@/lib/persistencia/almacen";
 import { cargarEstado, type EstadoApp, type Ejecucion, type FalloEnCola, guardarEstado } from "@/lib/persistencia/estado";
-import { ejecutarAprobacion, aplicarEjecucion } from "./aprobacion";
+import { ejecutarAprobacion, aplicarEjecucion, revalidarAprobacion } from "./aprobacion";
+import { GestorAprobacionBelo } from "./aprobacion-belo";
 import { cancelar } from "./cancelacion";
-
-const LARGO_MAXIMO_PEDIDO = 500;
+import { leerMovimientos, LIMITE_MOVIMIENTOS_DEFECTO } from "./movimientos";
+import { GestorEnvios } from "./envios";
+import { GestorPropuestasIa } from "./propuestas-ia";
+import { resultadoSinPropuesta } from "./resultado-cobro";
+import { GestorRevisiones } from "./revisiones";
+import { leerSaldos } from "./saldos";
 
 export interface OpcionesServicio {
   almacen: Almacen;
   dormir?: (ms: number) => Promise<void>;
+  reloj?: () => number; // para probar el vencimiento de 15 min del link de Belo
   nuevaLlave?: () => string;
   ia?: ProveedorIa; // opcional: interpreta pedidos y redacta; nunca decide sobre dinero
 }
@@ -24,17 +30,23 @@ export class ServicioBeloZap implements ApiBeloZap {
   readonly mcp: McpSimulado;
   private estado: EstadoApp;
   private readonly registro: RegistroIdempotente<Ejecucion>;
+  private readonly revisiones: GestorRevisiones;
+  private readonly textosIa: GestorPropuestasIa;
+  private readonly envios: GestorEnvios;
+  private readonly belo: GestorAprobacionBelo;
 
   constructor(private readonly op: OpcionesServicio) {
     this.estado = cargarEstado(op.almacen);
-    const { movimientosNuevos, tarjetaCongelada, rampHechas } = this.estado;
-    this.mcp = new McpSimulado({ movimientosNuevos, tarjetaCongelada, rampHechas });
+    this.mcp = new McpSimulado(this.estado.belo, { ahora: op.reloj });
     this.registro = new RegistroIdempotente(this.estado.ejecuciones);
+    const ctx = { estado: () => this.estado, deps: () => this.deps(), guardar: () => this.guardar() };
+    this.revisiones = new GestorRevisiones(ctx);
+    this.textosIa = new GestorPropuestasIa(ctx);
+    this.belo = new GestorAprobacionBelo(ctx);
+    this.envios = new GestorEnvios({ ...ctx, registro: this.registro, completarRevision: (id) => this.revisiones.completar(id), dormir: op.dormir });
   }
 
-  async obtenerReglas(): Promise<Reglas> {
-    return { ...this.estado.reglas };
-  }
+  async obtenerReglas(): Promise<Reglas> { return { ...this.estado.reglas }; }
 
   async guardarReglas(r: Reglas): Promise<Reglas> {
     validarReglas(r); // lanza si son inválidas: los límites se validan en código
@@ -56,7 +68,7 @@ export class ServicioBeloZap implements ApiBeloZap {
       const actual = this.propuesta(propuestaId);
       if (actual.estado !== "pendiente") throw new Error(`La propuesta está ${actual.estado}, no se puede aprobar`);
       const ej = await ejecutarAprobacion(this.mcp, actual, this.op.dormir);
-      this.aplicar(propuestaId, ej, "Andrea aprueba");
+      this.aplicar(propuestaId, ej, ej.estado === "esperando_aprobacion" ? `Andrea aprueba en Belo Zap; se pidió la conversión en Belo (${ej.transaccionId}) y espera el link de aprobación` : "Andrea aprueba");
       return ej;
     });
     this.guardar(); // la llave queda en el registro recién al resolver: persistirla también
@@ -67,7 +79,7 @@ export class ServicioBeloZap implements ApiBeloZap {
   async revalidar(propuestaId: string): Promise<PropuestaReparto> {
     const p = this.propuesta(propuestaId);
     if (p.estado !== "desconocida") return this.copia(propuestaId);
-    const ej = await ejecutarAprobacion(this.mcp, p, this.op.dormir);
+    const ej = await revalidarAprobacion(this.mcp, p, this.registro.obtener(p.llaveIdempotencia), this.op.dormir);
     if (ej.estado !== "desconocida") {
       this.registro.registrar(p.llaveIdempotencia, ej);
       this.aplicar(propuestaId, ej, "Revalida la operación");
@@ -93,55 +105,59 @@ export class ServicioBeloZap implements ApiBeloZap {
     return this.proponer(anterior.cobro.id);
   }
 
-  async revisarEnvio(texto: string): Promise<RevisionEscudo> {
-    if (typeof texto !== "string" || texto.trim() === "") throw new Error("El pedido está vacío");
-    const { revision, traza } = await procesarEnvio(texto.slice(0, LARGO_MAXIMO_PEDIDO), this.deps());
-    this.estado.revisiones[revision.id] = revision;
-    this.estado.trazas[revision.id] = traza;
-    this.guardar();
-    return structuredClone(revision);
-  }
-
   async congelarTarjeta(): Promise<{ congelada: boolean }> {
-    const { estado } = await this.mcp.cardManage("congelar");
+    const { estado } = await this.mcp.congelarTarjetaSimulado(); // simulado: el MCP real no lo tiene
     this.guardar();
     return { congelada: estado === "congelada" };
   }
 
+  // Escudo y textos de la IA (documentados en lib/contrato.ts)
+  async revisarEnvio(texto: string): Promise<RevisionEscudo> { return this.revisiones.revisar(texto); }
+  async completarRevision(id: string): Promise<RevisionEscudo> { return this.revisiones.completar(id); }
+  async aprobarEnvio(id: string, llave: string): Promise<RevisionEscudo> { return this.envios.aprobar(id, llave); }
+  async rechazarEnvio(id: string): Promise<RevisionEscudo> { return this.envios.rechazar(id); }
+  async completarPropuesta(id: string): Promise<PropuestaReparto> { return this.textosIa.completar(id); }
+  async aprobarConCodigo(id: string, codigo: string): Promise<OperacionAprobable> { return this.belo.aprobarConCodigo(id, codigo); }
+  async consultarOperacion(id: string): Promise<OperacionAprobable> { return this.belo.consultar(id); }
+
   async obtenerTraza(operacionId: string): Promise<PasoTraza[]> {
     return structuredClone(this.estado.trazas[operacionId] ?? []);
+  }
+
+  async obtenerSaldos(): Promise<Saldos> {
+    return leerSaldos(this.mcp);
+  }
+
+  async obtenerMovimientos(limite: number = LIMITE_MOVIMIENTOS_DEFECTO): Promise<Movimiento[]> {
+    return leerMovimientos(this.mcp, limite);
   }
 
   async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> {
     return this.estado.propuestas[id] ? this.copia(id) : undefined;
   }
 
-  colaFallos(): FalloEnCola[] {
-    return structuredClone(this.estado.colaFallos);
-  }
+  colaFallos(): FalloEnCola[] { return structuredClone(this.estado.colaFallos); }
 
   private async proponer(cobroId: string): Promise<ResultadoCobro> {
-    const r = await procesarCobro(cobroId, this.deps());
+    const r = await procesarCobroRapido(cobroId, this.deps()); // no espera a la IA
     if (r.tipo === "propuesta") {
       this.estado.propuestas[r.propuesta.id] = r.propuesta;
       this.estado.trazas[r.propuesta.id] = r.traza;
       this.guardar();
+      this.textosIa.iniciar(r.propuesta.id);
       return { tipo: "propuesta", propuesta: structuredClone(r.propuesta) };
     }
     const operacionId = this.nuevoId("cob");
     this.estado.trazas[operacionId] = r.traza;
     this.guardar();
-    if (r.tipo === "escalado") {
-      return { tipo: "escalado", operacionId, cobro: r.cobro, senales: r.senales, explicacion: r.explicacion };
-    }
-    return { tipo: "sin_propuesta", motivo: "bajo_umbral", operacionId, cobro: r.cobro, explicacion: r.explicacion };
+    return resultadoSinPropuesta(r, operacionId);
   }
 
   private aplicar(propuestaId: string, ej: Ejecucion, accion: string): void {
     const { propuesta, fallos } = aplicarEjecucion(this.propuesta(propuestaId), ej, this.estado.colaFallos);
     this.estado.propuestas[propuestaId] = propuesta;
     this.estado.colaFallos = fallos;
-    this.traza(propuestaId, { agente: "persona", accion, resultado: ej.estado === "confirmada" ? "ok" : "riesgo" });
+    this.traza(propuestaId, { agente: "persona", accion, resultado: ej.estado === "confirmada" || ej.estado === "esperando_aprobacion" ? "ok" : "riesgo" });
     this.guardar();
   }
 
@@ -175,8 +191,7 @@ export class ServicioBeloZap implements ApiBeloZap {
   }
 
   private guardar(): void {
-    const snap = this.mcp.exportar();
-    this.estado = { ...this.estado, ...snap, ejecuciones: this.registro.exportar() };
+    this.estado = { ...this.estado, belo: this.mcp.exportar(), ejecuciones: this.registro.exportar() };
     guardarEstado(this.op.almacen, this.estado);
   }
 }

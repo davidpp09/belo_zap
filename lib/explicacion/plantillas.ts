@@ -1,7 +1,7 @@
 // Explicaciones de respaldo, deterministas. Solo usan números ya calculados por código.
 // Nunca prometen rendimientos ni predicen el tipo de cambio.
 import type { Centavos, PropuestaReparto } from "@/lib/contrato";
-import { formatearCop, formatearUsd as usd } from "@/lib/dinero/formato";
+import { formatearColt, formatearUsd as usd } from "@/lib/dinero/formato";
 import type { EvaluacionEnvio } from "@/lib/escudo/senales";
 
 export function explicarPropuesta(p: Pick<PropuestaReparto, "cobro" | "reparto" | "fugaEvitada" | "faltaParaGastos">): string {
@@ -12,9 +12,9 @@ export function explicarPropuesta(p: Pick<PropuestaReparto, "cobro" | "reparto" 
   if (convertir === 0) {
     partes.push(`Tus gastos del mes ya están cubiertos, así que no hace falta convertir nada; ${usd(libre)} quedan libres en USDC.`);
   } else if (libre === 0) {
-    partes.push(`Te propongo convertir ${usd(convertir)} a pesos para tus gastos del mes; no queda saldo libre.`);
+    partes.push(`Te propongo convertir ${usd(convertir)} a COLt para tus gastos del mes; no queda saldo libre.`);
   } else {
-    partes.push(`Te propongo convertir solo ${usd(convertir)} a pesos para tus gastos del mes; ${usd(libre)} quedan libres en USDC.`);
+    partes.push(`Te propongo convertir solo ${usd(convertir)} a COLt para tus gastos del mes; ${usd(libre)} quedan libres en USDC.`);
   }
   if (p.faltaParaGastos > 0) partes.push(`Ojo: faltan ${usd(p.faltaParaGastos)} para tus gastos del mes.`);
   if (p.fugaEvitada > 0) partes.push(`Si convirtieras todo hoy pagarías unos ${usd(p.fugaEvitada)} de más en cambio.`);
@@ -23,7 +23,7 @@ export function explicarPropuesta(p: Pick<PropuestaReparto, "cobro" | "reparto" 
 
 export function explicarConfirmada(p: PropuestaReparto): string {
   const conversion = p.reparto.convertir > 0
-    ? `Se convirtieron ${usd(p.reparto.convertir)} y recibiste ${formatearCop(p.convertirEnCop)}.`
+    ? `Se convirtieron ${usd(p.reparto.convertir)} y recibiste ${formatearColt(p.convertirEnColt)}.`
     : "No hizo falta convertir nada.";
   return `Listo: aprobaste el reparto de tu cobro de ${usd(p.cobro.monto)}. ${conversion} ` +
     `${usd(p.reparto.impuestos)} quedan para impuestos, ${usd(p.reparto.ahorro)} de ahorro y ${usd(p.reparto.libre)} libres, todo en USDC.`;
@@ -35,6 +35,21 @@ export const explicarDesconocida = () =>
 export const explicarFallida = (motivo: string) => `La operación no se hizo: ${motivo}. No se movió dinero.`;
 
 export const explicarCancelada = () => "Rechazaste la propuesta. No se movió nada.";
+
+export const explicarEsperandoAprobacion = () =>
+  "Listo, lo pedí en Belo. Para terminar, abrí el link de aprobación de Belo y confirmá con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.";
+
+export const explicarProcesando = () => "Aprobaste en Belo con tu código. Belo está procesando la operación.";
+
+export const explicarLinkVencido = () => "El link de aprobación de Belo venció y no se movió nada. Si todavía lo querés, pedilo de nuevo.";
+
+export const explicarEnvioConfirmado = (monto: Centavos, destino: string) =>
+  `Listo: enviaste ${usd(monto)} a ${destino}. Quedó registrado en tus movimientos.`;
+
+export const explicarEnvioCancelado = () => "Rechazaste el envío. No se movió nada.";
+
+export const explicarEnvioBloqueadoAlAprobar = (n: number) =>
+  `No envié nada: con tus reglas actuales este envío rompe ${n} de tus reglas. Si no lo pediste tú, te recomiendo congelar tu tarjeta.`;
 
 export const explicarBajoUmbral = (cobro: Centavos, umbral: Centavos) =>
   `Recibiste ${usd(cobro)}. Como es menor a tu umbral de ${usd(umbral)}, no propongo reparto: queda todo en USDC.`;

@@ -31,6 +31,15 @@ describe("Explorer", () => {
     expect(() => explorarCobro("mov_002", fuente)).toThrow();
   });
 
+  it("con contactos reales: conocido = está en belo_list_contacts Y tiene envíos en el historial", () => {
+    const agenda = [
+      { id: "ct_001", nombre: "Mamá", destino: "Mamá (belotag $marthab)", direccion: { tipo: "BELOTAG" as const, valor: "marthab" } },
+      { id: "ct_009", nombre: "Pedro", destino: "Pedro (belotag $pedrito)", direccion: { tipo: "BELOTAG" as const, valor: "pedrito" } },
+    ];
+    // Pedro está en contactos pero nunca recibió plata; Juan recibió pero no está en la agenda: ninguno cuenta.
+    expect(contactosConHistorial(fuente, agenda)).toEqual(["Mamá (belotag $marthab)"]);
+  });
+
   it("sabe qué destinos tienen historial, con evidencia", () => {
     expect(contactosConHistorial(fuente)).toContain("Mamá (belotag $marthab)");
     const mama = explorarDestino("Mamá (belotag $marthab)", fuente);

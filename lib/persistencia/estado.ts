@@ -1,18 +1,21 @@
 // Estado completo de la app, serializable. Lo leído de localStorage es dato no confiable.
 import reglasDefault from "@/data/reglas.default.json";
-import type { Movimiento, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
+import type { AprobacionBelo, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
-import type { ResultadoRamp } from "@/lib/mcp/tipos";
+import { type SnapshotBelo, snapshotBeloVacio } from "@/lib/mcp/belo/snapshot";
 import type { Almacen } from "./almacen";
 
 export { CLAVE_ESTADO } from "./almacen";
 
+/** Resultado de la primera ejecución con una llave (aprobar en Belo Zap → pedir y confirmar en Belo). */
 export interface Ejecucion {
   operacionId: string;
   llave: string;
-  estado: "confirmada" | "fallida" | "desconocida";
+  estado: "esperando_aprobacion" | "confirmada" | "fallida" | "desconocida";
   intentos: number;
   detalle?: string;
+  transaccionId?: string;      // id en Belo, para revalidar sin pedir otra vez
+  aprobacion?: AprobacionBelo; // link de aprobación de Belo
 }
 
 export interface FalloEnCola {
@@ -23,31 +26,31 @@ export interface FalloEnCola {
 }
 
 export interface EstadoApp {
-  version: 1;
+  version: 2;
   reglas: Reglas;
-  movimientosNuevos: Movimiento[]; // los que se suman a data/ durante la sesión
   propuestas: Record<string, PropuestaReparto>;
+  propuestasCompletadas: string[]; // propuestas cuyo texto final ya está (IA o plantilla)
   revisiones: Record<string, RevisionEscudo>;
+  revisionesCompletadas: string[]; // revisiones del escudo cuyo texto final ya está (IA o plantilla)
   ejecuciones: Record<string, Ejecucion>; // por llave de idempotencia
   colaFallos: FalloEnCola[];
   trazas: Record<string, PasoTraza[]>;
-  rampHechas: Record<string, ResultadoRamp>; // conversiones del MCP simulado, por llave
-  tarjetaCongelada: boolean;
-  contador: number; // para IDs legibles: mov_041, prop_001…
+  belo: SnapshotBelo; // simulación del MCP de Belo: transacciones, cotizaciones, códigos, tarjeta
+  contador: number;   // para IDs legibles: prop_001, esc_002…
 }
 
 export function estadoInicial(): EstadoApp {
   return {
-    version: 1,
+    version: 2,
     reglas: { ...reglasDefault },
-    movimientosNuevos: [],
     propuestas: {},
+    propuestasCompletadas: [],
     revisiones: {},
+    revisionesCompletadas: [],
     ejecuciones: {},
     colaFallos: [],
     trazas: {},
-    rampHechas: {},
-    tarjetaCongelada: false,
+    belo: snapshotBeloVacio(),
     contador: 0,
   };
 }
@@ -55,6 +58,9 @@ export function estadoInicial(): EstadoApp {
 function esObjeto(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
+
+const listaDeTextos = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const objeto = (v: unknown) => (esObjeto(v) ? v : {});
 
 function reglasSeguras(r: unknown): Reglas {
   try {
@@ -65,25 +71,35 @@ function reglasSeguras(r: unknown): Reglas {
   }
 }
 
+function beloSeguro(b: unknown): SnapshotBelo {
+  if (!esObjeto(b)) return snapshotBeloVacio();
+  return {
+    transacciones: Array.isArray(b.transacciones) ? b.transacciones : [],
+    cotizaciones: objeto(b.cotizaciones),
+    codigos: objeto(b.codigos),
+    tarjetaCongelada: b.tarjetaCongelada === true,
+    contador: Number.isSafeInteger(b.contador) ? (b.contador as number) : 0,
+  } as SnapshotBelo;
+}
+
 export function cargarEstado(almacen: Almacen): EstadoApp {
   const crudo = almacen.leer();
   if (!crudo) return estadoInicial();
   try {
     const e: unknown = JSON.parse(crudo);
-    if (!esObjeto(e) || e.version !== 1) return estadoInicial();
-    const base = estadoInicial();
+    if (!esObjeto(e) || e.version !== 2) return estadoInicial(); // versiones viejas: se empieza de cero
     return {
-      ...base,
+      ...estadoInicial(),
       ...e,
       reglas: reglasSeguras(e.reglas),
-      movimientosNuevos: Array.isArray(e.movimientosNuevos) ? e.movimientosNuevos : [],
       colaFallos: Array.isArray(e.colaFallos) ? e.colaFallos : [],
-      propuestas: esObjeto(e.propuestas) ? e.propuestas : {},
-      revisiones: esObjeto(e.revisiones) ? e.revisiones : {},
-      ejecuciones: esObjeto(e.ejecuciones) ? e.ejecuciones : {},
-      trazas: esObjeto(e.trazas) ? e.trazas : {},
-      rampHechas: esObjeto(e.rampHechas) ? e.rampHechas : {},
-      tarjetaCongelada: e.tarjetaCongelada === true,
+      propuestas: objeto(e.propuestas),
+      revisiones: objeto(e.revisiones),
+      propuestasCompletadas: listaDeTextos(e.propuestasCompletadas),
+      revisionesCompletadas: listaDeTextos(e.revisionesCompletadas),
+      ejecuciones: objeto(e.ejecuciones),
+      trazas: objeto(e.trazas),
+      belo: beloSeguro(e.belo),
       contador: Number.isSafeInteger(e.contador) ? (e.contador as number) : 0,
     } as EstadoApp;
   } catch {

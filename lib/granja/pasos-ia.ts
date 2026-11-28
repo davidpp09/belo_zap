@@ -1,7 +1,7 @@
 // Lo que la granja necesita para usar la IA con control: qué cifras puede mencionar,
 // qué hechos se le pasan y cómo queda en la traza lo que hizo la IA y lo que decidieron las reglas.
 import type { Centavos, PasoTraza, PropuestaReparto, Reglas } from "@/lib/contrato";
-import { formatearCop, formatearUsd as usd } from "@/lib/dinero/formato";
+import { formatearColt, formatearUsd as usd } from "@/lib/dinero/formato";
 import { pctABps } from "@/lib/dinero/porcentaje";
 import type { EvaluacionEnvio } from "@/lib/escudo/senales";
 import type { LecturaFinal } from "@/lib/ia/combinar";
@@ -17,7 +17,7 @@ export function permitidosPropuesta(p: BasePropuesta, r: Reglas): number[] {
   const { impuestos, ahorro, convertir, libre } = p.reparto;
   return [
     p.cobro.monto, impuestos, ahorro, convertir, libre, p.fugaEvitada, p.faltaParaGastos,
-    p.convertirEnCop * 100, p.tasaUsdCop * 100,
+    p.convertirEnColt * 100, p.tasaUsdColt * 100,
     pctABps(r.impuestosPct), pctABps(r.ahorroPct), pctABps(r.spreadSimuladoPct),
   ];
 }
@@ -27,7 +27,7 @@ export function hechosPropuesta(p: BasePropuesta, r: Reglas): Record<string, str
     cobro: usd(p.cobro.monto),
     impuestos: `${usd(p.reparto.impuestos)} (${pct(r.impuestosPct)}, queda en USDC)`,
     ahorro: `${usd(p.reparto.ahorro)} (${pct(r.ahorroPct)}, queda en USDC)`,
-    convertir_a_pesos: `${usd(p.reparto.convertir)} = ${formatearCop(p.convertirEnCop)}`,
+    convertir_a_colt: `${usd(p.reparto.convertir)} = ${formatearColt(p.convertirEnColt)}`,
     libre_en_usdc: usd(p.reparto.libre),
     costo_de_convertir_todo_hoy: usd(p.fugaEvitada),
     estado: "propuesta pendiente de aprobación; todavía no se movió dinero",
