@@ -13,6 +13,7 @@ import { Encabezado } from "@/components/ui/Encabezado";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { useAccion } from "../../_hooks/useAccion";
 import { useCarga } from "../../_hooks/useCarga";
+import { useModo } from "../../_hooks/useModo";
 import { useTextoIa } from "./useTextoIa";
 
 async function leerPropuesta(servicio: ServicioBeloZap, id: string): Promise<PropuestaReparto> {
@@ -28,6 +29,7 @@ export default function Propuesta() {
   const rechazo = useAccion();
   const revalidacion = useAccion();
   const redactando = useTextoIa(carga, setCarga);
+  const modo = useModo();
 
   async function actualizar(
     accion: ReturnType<typeof useAccion>,
@@ -76,6 +78,7 @@ export default function Propuesta() {
               aprobando={aprobacion.enCurso}
               rechazando={rechazo.enCurso}
               error={aprobacion.error ?? rechazo.error}
+              soloCotizacion={modo?.modo === "real"}
             />
           ) : (
             <ResultadoPropuesta

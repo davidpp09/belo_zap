@@ -15,6 +15,7 @@ import { Esqueleto } from "@/components/ui/Esqueleto";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { useAccion } from "../../_hooks/useAccion";
 import { useCarga } from "../../_hooks/useCarga";
+import { useModo } from "../../_hooks/useModo";
 import { useRevisionIa } from "./useRevisionIa";
 
 async function leerRevision(servicio: ServicioBeloZap, id: string): Promise<RevisionEscudo> {
@@ -28,6 +29,7 @@ export default function Escudo() {
   const { id } = useParams<{ id: string }>();
   const { carga, reintentar, setCarga } = useCarga((servicio) => leerRevision(servicio, id), id);
   const redactando = useRevisionIa(carga, setCarga);
+  const modo = useModo();
   const [congelada, setCongelada] = useState(false);
   const aprobacion = useAccion();
   const rechazo = useAccion();
@@ -84,6 +86,7 @@ export default function Escudo() {
             aprobando={aprobacion.enCurso}
             rechazando={rechazo.enCurso}
             error={aprobacion.error ?? rechazo.error}
+            soloCotizacion={modo?.modo === "real"}
           />
         )}
 
