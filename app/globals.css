@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-fondo: #0f0b24;
+  --color-superficie: #1a1438;
+  --color-borde: #2a2350;
+  --color-texto: #f2efff;
+  --color-texto-suave: #a9a3c7;
+  --color-acento: #7b5cff;
+  --color-menta: #35e0b0;
+  --color-ambar: #ffc94d;
+  --color-alerta: #ff6b81;
+
+  /* Tres tonos violeta separados en luminosidad: lo que se queda en USDC. El acento marca lo único que se convierte. */
+  --color-reparto-impuestos: #5a4e9e;
+  --color-reparto-ahorro: #9c90d9;
+  --color-reparto-libre: #e3deff;
+  --color-reparto-convertir: #7b5cff;
+
+  --radius-panel: 20px;
+  --radius-control: 12px;
+}
+
+@theme inline {
+  --font-sans: var(--font-manrope), sans-serif;
+  --font-mono: var(--font-plex-mono), monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-fondo text-texto font-sans antialiased;
+  }
+}
