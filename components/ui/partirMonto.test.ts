@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatearCop, formatearUsd } from "@/lib/dinero/formato";
+import { formatearColt, formatearUsd } from "@/lib/dinero/formato";
 import { partirMonto } from "./partirMonto";
 
 describe("partirMonto", () => {
@@ -19,9 +19,9 @@ describe("partirMonto", () => {
     });
   });
 
-  it("funciona con pesos", () => {
-    expect(partirMonto(formatearCop(4800000))).toEqual({
-      moneda: "COP",
+  it("funciona con COLt", () => {
+    expect(partirMonto(formatearColt(4800000))).toEqual({
+      moneda: "COLt",
       entero: "4.800.000",
       decimales: undefined,
     });

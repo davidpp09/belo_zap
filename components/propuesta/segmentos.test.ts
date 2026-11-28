@@ -17,7 +17,7 @@ describe("segmentosDe", () => {
 
   it("muestra los pesos que recibe la parte que se convierte", () => {
     const convertir = segmentosDe(propuesta).find((s) => s.clave === "convertir");
-    expect(convertir?.detalle).toBe("≈ COP 4.800.000");
+    expect(convertir?.detalle).toBe("≈ COLt 4.800.000");
   });
 
   it("omite las partes en cero", () => {

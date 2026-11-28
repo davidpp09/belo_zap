@@ -1,13 +1,17 @@
 import type { Movimiento, Saldos } from "@/lib/contrato";
-import datos from "@/mocks/inicio.json";
+import type { ServicioBeloZap } from "@/lib/servicio/servicio";
+
+const MOVIMIENTOS_EN_INICIO = 5;
 
 export interface DatosInicio {
   saldos: Saldos;
   movimientos: Movimiento[];
 }
 
-// Puente hasta que la lógica tenga obtenerSaldos() y obtenerMovimientos():
-// entonces esta función pasa a llamar al servicio y las pantallas no cambian.
-export async function leerInicio(): Promise<DatosInicio> {
-  return structuredClone(datos) as DatosInicio;
+export async function leerInicio(servicio: ServicioBeloZap): Promise<DatosInicio> {
+  const [saldos, movimientos] = await Promise.all([
+    servicio.obtenerSaldos(),
+    servicio.obtenerMovimientos(MOVIMIENTOS_EN_INICIO),
+  ]);
+  return { saldos, movimientos };
 }

@@ -17,7 +17,7 @@ import { useCarga } from "./_hooks/useCarga";
 
 export default function Inicio() {
   const router = useRouter();
-  const { carga, reintentar } = useCarga(() => leerInicio(), "inicio");
+  const { carga, reintentar } = useCarga(leerInicio, "inicio");
   const cobro = useAccion();
   const [aviso, setAviso] = useState<CobroSinPropuesta | null>(null);
 

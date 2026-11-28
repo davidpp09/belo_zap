@@ -1,17 +1,17 @@
 import type { Saldo, Saldos } from "@/lib/contrato";
-import { formatearCop, formatearUsd } from "@/lib/dinero/formato";
+import { formatearColt, formatearUsd } from "@/lib/dinero/formato";
 import { FilaLista } from "@/components/ui/FilaLista";
 import { Monto } from "@/components/ui/Monto";
 
 const nombres: Record<Saldo["moneda"], string> = {
   USDC: "Dólares digitales",
-  COP: "Pesos colombianos",
+  COLt: "Pesos colombianos",
 };
 
 function montoDeSaldo(saldo: Saldo): string {
   return saldo.moneda === "USDC"
     ? formatearUsd(saldo.disponible)
-    : formatearCop(saldo.disponible);
+    : formatearColt(saldo.disponible);
 }
 
 export function SaldoTotal({ saldos }: { saldos: Saldos }) {

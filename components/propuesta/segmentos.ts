@@ -1,5 +1,5 @@
 import type { Centavos, PropuestaReparto } from "@/lib/contrato";
-import { formatearCop } from "@/lib/dinero/formato";
+import { formatearColt } from "@/lib/dinero/formato";
 
 export interface Segmento {
   clave: keyof PropuestaReparto["reparto"];
@@ -29,7 +29,7 @@ export function segmentosDe(propuesta: PropuestaReparto): Segmento[] {
     {
       clave: "convertir",
       etiqueta: "A pesos para tus gastos",
-      detalle: `≈ ${formatearCop(propuesta.convertirEnCop)}`,
+      detalle: `≈ ${formatearColt(propuesta.convertirEnColt)}`,
       monto: reparto.convertir,
       color: "bg-reparto-convertir",
     },
