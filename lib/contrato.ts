@@ -158,6 +158,16 @@ export interface PasoTraza {
   resultado: "ok" | "riesgo" | "escalado" | "bloqueado";
 }
 
+/**
+ * Con qué Belo habla la app. "real" solo existe en local (BELO_MODO_REAL=1): lee saldos y movimientos
+ * de la cuenta y cotiza, pero nunca confirma operaciones. En Vercel siempre es "simulado".
+ */
+export interface ModoConexion {
+  modo: "real" | "simulado";
+  aviso?: string;        // en simulado: por qué no está en real (falta conectar o falló la conexión)
+  urlConectar?: string;  // presente si el modo real está activo pero falta iniciar sesión en Belo
+}
+
 /** Lo que la UI puede pedirle a la lógica. */
 export interface ApiBeloZap {
   obtenerReglas(): Promise<Reglas>;
@@ -213,4 +223,9 @@ export interface ApiBeloZap {
   obtenerPropuesta(propuestaId: string): Promise<PropuestaReparto | undefined>;
   /** Instantáneo, sin IA ni Belo: la revisión del escudo tal como está guardada. undefined si no existe. */
   obtenerRevision(revisionId: string): Promise<RevisionEscudo | undefined>;
+  /**
+   * Modo de conexión para la etiqueta visible. Si una lectura real falla, la app sigue con el simulador
+   * y desde ahí devuelve "simulado" con el aviso. En modo real, aprobar y aprobarEnvio lanzan un error.
+   */
+  obtenerModo(): Promise<ModoConexion>;
 }
