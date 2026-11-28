@@ -99,3 +99,37 @@ describe("Metas en el servicio", () => {
     expect((await crear(almacen).obtenerMeta())?.nombre).toBe("Viaje a Brasil");
   });
 });
+
+describe("Metas: el plan no se achica con cada cobro", () => {
+  it("un cobro pendiente no cambia el aporte: los patrones del plan se fijan al crear la meta", async () => {
+    const s = crear();
+    await s.crearMeta(VIAJE);
+    const p = propuestaDe(await s.simularCobro(300000));
+    expect(p.reparto.meta).toBe(6667);
+    expect((await s.obtenerMeta())?.aportePorCobro).toBe(6667);
+  });
+
+  it("después de confirmar un cobro, quedan 11 cobros: el aporte no baja", async () => {
+    const s = crear();
+    await s.crearMeta(VIAJE);
+    await aprobarHastaConfirmar(s, propuestaDe(await s.simularCobro(300000)));
+    expect((await s.obtenerMeta())?.aportePorCobro).toBe(6667); // ceil(73.333 / 11)
+  });
+
+  it("cobrando y confirmando seguido, se llega a la meta con los 12 cobros del plan, a tiempo", async () => {
+    const s = crear();
+    await s.crearMeta(VIAJE);
+    const aportes: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      const p = propuestaDe(await s.simularCobro(300000));
+      aportes.push(p.reparto.meta);
+      expect((await aprobarHastaConfirmar(s, p)).estado).toBe("confirmada");
+      if ((await s.obtenerMeta())?.estado === "cumplida") break;
+      expect((await s.obtenerMeta())?.estado).toBe("a_tiempo");
+    }
+    expect(await s.obtenerMeta()).toMatchObject({ estado: "cumplida", apartado: 80000, falta: 0 });
+    expect(aportes).toHaveLength(12);
+    expect(aportes.every((a) => a === 6666 || a === 6667)).toBe(true); // nunca se achica: 800 / 12, redondeado
+    expect(aportes.reduce((s, a) => s + a, 0)).toBe(80000);
+  });
+});
