@@ -43,7 +43,8 @@ export class GestorMetas {
     if (!FECHA.test(String(datos.fechaLimite)) || Number.isNaN(Date.parse(datos.fechaLimite))) {
       throw new RangeError("La fecha debe tener el formato AAAA-MM-DD");
     }
-    if (diasEntre(this.hoy(), datos.fechaLimite) <= 0) throw new RangeError("La fecha de la meta tiene que ser en el futuro");
+    // Se acepta desde hoy en UTC: en Latinoamérica de noche, el "mañana" local ya es "hoy" en UTC.
+    if (diasEntre(this.hoy(), datos.fechaLimite) < 0) throw new RangeError("La fecha de la meta no puede estar en el pasado");
     if (await this.activa()) throw new Error("Ya tienes una meta activa: cancélala o cúmplela antes de crear otra");
 
     // El plan se fija hoy: los cobros simulados después no cambian el ritmo con que se calculó el aporte.

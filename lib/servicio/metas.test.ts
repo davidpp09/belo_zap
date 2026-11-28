@@ -133,3 +133,17 @@ describe("Metas: el plan no se achica con cada cobro", () => {
     expect(aportes.reduce((s, a) => s + a, 0)).toBe(80000);
   });
 });
+
+describe("Metas: la fecha y la zona horaria", () => {
+  it("de noche en CDMX (ya es el día siguiente en UTC), \"mañana\" local es válido", async () => {
+    // 28 nov 20:00 en CDMX = 29 nov 02:00 UTC: el calendario ofrece desde el 29 nov.
+    const s = new ServicioBeloZap({ almacen: almacenMemoria(), dormir: async () => {}, reloj: () => Date.parse("2026-11-29T02:00:00Z") });
+    await expect(s.crearMeta({ ...VIAJE, fechaLimite: "2026-11-29" })).resolves.toMatchObject({ estado: "a_tiempo" });
+  });
+
+  it("una fecha anterior a hoy (UTC) sigue siendo inválida", async () => {
+    const s = new ServicioBeloZap({ almacen: almacenMemoria(), dormir: async () => {}, reloj: () => Date.parse("2026-11-29T02:00:00Z") });
+    await expect(s.crearMeta({ ...VIAJE, fechaLimite: "2026-11-28" })).rejects.toThrow(/pasado/);
+  });
+});
+
