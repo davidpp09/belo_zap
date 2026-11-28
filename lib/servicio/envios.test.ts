@@ -106,8 +106,11 @@ describe("aprobarEnvio", () => {
     expect(r.estado).toBe("pendiente");
     const res = await s.aprobarEnvio(r.id, r.llaveIdempotencia);
     expect(res.estado).toBe("fallida");
+    expect(res.explicacion).toContain("No te alcanza el saldo para esta operación");
+    expect(JSON.stringify(res)).not.toMatch(/insufficient|balance for this|hint/i); // nunca el texto crudo del MCP
     expect(await usdc(s)).toBe(51404);
     expect(s.colaFallos()).toHaveLength(1);
+    expect(s.colaFallos()[0].motivo).toBe("No te alcanza el saldo para esta operación");
   });
 
   it("si la red no vuelve, queda desconocida (no fallida) y va a la cola de fallos", async () => {

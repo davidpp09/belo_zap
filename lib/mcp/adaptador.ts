@@ -3,9 +3,27 @@
 import type { Centavos, Movimiento } from "@/lib/contrato";
 import { centesimosATexto, textoACentesimos, textoAColt } from "./belo/decimales";
 import type { ClienteBelo, ContactoApi, ExtrasSimulados, TransaccionBelo } from "./belo/tipos";
+import { ErrorNegocioBelo, traducirErrorBelo } from "./errores";
 import type { ContactoBelo, CotizacionConversion, EstadoBelo, McpBelo, RespuestaSaldos, SolicitudBelo } from "./tipos";
 
 type Cliente = ClienteBelo & Partial<ExtrasSimulados>;
+
+/** Envuelve las herramientas (belo_*, simulado_*) para traducir sus errores: el texto crudo del MCP no sale de aquí. */
+function conErroresTraducidos(cliente: Cliente): Cliente {
+  return new Proxy(cliente, {
+    get(objetivo, prop, receptor) {
+      const valor = Reflect.get(objetivo, prop, receptor);
+      if (typeof valor !== "function" || typeof prop !== "string" || !/^(belo|simulado)_/.test(prop)) return valor;
+      return async (...args: unknown[]) => {
+        try {
+          return await valor.apply(objetivo, args);
+        } catch (e) {
+          throw traducirErrorBelo(e);
+        }
+      };
+    },
+  });
+}
 
 function destinoDe(c: ContactoApi): string {
   const tag = c.addresses.find((a) => a.addressType === "BELOTAG");
@@ -30,13 +48,18 @@ function aMovimiento(tx: TransaccionBelo, contactos: ContactoApi[]): Movimiento 
 }
 
 export class AdaptadorBelo implements McpBelo {
-  constructor(protected readonly cliente: Cliente) {}
+  private readonly api: Cliente;
+  private ultimaTasa?: number; // el preview valida saldo: sin saldo, no hay cotización nueva
+
+  constructor(protected readonly cliente: Cliente) {
+    this.api = conErroresTraducidos(cliente);
+  }
 
   async movimientos(): Promise<Movimiento[]> {
-    const { contacts } = await this.cliente.belo_list_contacts({});
+    const { contacts } = await this.api.belo_list_contacts({});
     const txs: TransaccionBelo[] = [];
     for (let page = 1; ; page++) {
-      const r = await this.cliente.belo_list_transactions({ page, limit: 50 });
+      const r = await this.api.belo_list_transactions({ page, limit: 50 });
       txs.push(...r.transactions);
       if (page >= r.pagination.totalPages) break;
     }
@@ -46,7 +69,7 @@ export class AdaptadorBelo implements McpBelo {
   }
 
   async saldos(): Promise<RespuestaSaldos> {
-    const r = await this.cliente.belo_get_balances(); // yield y earned se ignoran a propósito (CNV)
+    const r = await this.api.belo_get_balances(); // yield y earned se ignoran a propósito (CNV)
     const monto = (moneda: string) => r.balances.find((b) => b.currency === moneda)?.amount ?? "0";
     return {
       saldos: [{ moneda: "USDC", disponible: textoACentesimos(monto("USDC")) }, { moneda: "COLt", disponible: textoAColt(monto("COLt")) }],
@@ -55,51 +78,58 @@ export class AdaptadorBelo implements McpBelo {
   }
 
   async contactos(): Promise<ContactoBelo[]> {
-    const { contacts } = await this.cliente.belo_list_contacts({});
+    const { contacts } = await this.api.belo_list_contacts({});
     return contacts.map((c) => ({
       id: c.id, nombre: c.name, destino: destinoDe(c),
       direccion: { tipo: c.addresses[0].addressType, valor: c.addresses[0].address },
     }));
   }
 
+  /** Precio de belo_preview_swap por 1 USDC. Si ya no alcanza el saldo para cotizar, usa la última tasa conocida. */
   async tasaUsdColt(): Promise<number> {
-    const q = await this.cliente.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "1.00" });
-    return textoACentesimos(q.price) / 100;
+    try {
+      const q = await this.api.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "1.00" });
+      return (this.ultimaTasa = textoACentesimos(q.price) / 100);
+    } catch (e) {
+      if (e instanceof ErrorNegocioBelo && e.codigo === "insufficient_funds" && this.ultimaTasa !== undefined) return this.ultimaTasa;
+      throw e;
+    }
   }
 
   async pedirConversion(montoUsd: Centavos): Promise<CotizacionConversion> {
-    const q = await this.cliente.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: centesimosATexto(montoUsd) });
-    return { transaccionId: q.id, venceEn: q.expiresAt, tasa: textoACentesimos(q.price) / 100, recibeColt: textoAColt(q.baseAmount) };
+    const q = await this.api.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: centesimosATexto(montoUsd) });
+    this.ultimaTasa = textoACentesimos(q.price) / 100;
+    return { transaccionId: q.id, venceEn: q.expiresAt, tasa: this.ultimaTasa, recibeColt: textoAColt(q.baseAmount) };
   }
 
   async pedirEnvio(direccion: ContactoBelo["direccion"], monto: Centavos): Promise<SolicitudBelo> {
-    const q = await this.cliente.belo_preview_transfer({ address: direccion.valor, addressType: direccion.tipo, currency: "USDC", quoteAmount: centesimosATexto(monto) });
+    const q = await this.api.belo_preview_transfer({ address: direccion.valor, addressType: direccion.tipo, currency: "USDC", quoteAmount: centesimosATexto(monto) });
     return { transaccionId: q.id, venceEn: q.expiresAt };
   }
 
   async confirmar(tipo: "swap" | "transfer", transaccionId: string): Promise<EstadoBelo> {
     const p = { transactionId: transaccionId, waitForApproval: false };
-    return this.estadoDe(tipo === "swap" ? await this.cliente.belo_confirm_swap(p) : await this.cliente.belo_confirm_transfer(p));
+    return this.estadoDe(tipo === "swap" ? await this.api.belo_confirm_swap(p) : await this.api.belo_confirm_transfer(p));
   }
 
   async consultar(transaccionId: string): Promise<EstadoBelo> {
-    return this.estadoDe(await this.cliente.belo_get_transaction({ transactionId: transaccionId }));
+    return this.estadoDe(await this.api.belo_get_transaction({ transactionId: transaccionId }));
   }
 
   async aprobarConCodigoSimulado(transaccionId: string, codigo: string): Promise<EstadoBelo> {
     if (!this.cliente.simulado_aprobar_link) throw new Error("En el MCP real la persona aprueba en Belo con el código del correo");
-    return this.estadoDe(await this.cliente.simulado_aprobar_link({ transactionId: transaccionId, code: codigo }));
+    return this.estadoDe(await this.api.simulado_aprobar_link!({ transactionId: transaccionId, code: codigo }));
   }
 
   async congelarTarjetaSimulado() {
     if (!this.cliente.simulado_congelar_tarjeta) throw new Error("El MCP real no tiene herramienta para congelar la tarjeta");
-    return this.cliente.simulado_congelar_tarjeta();
+    return this.api.simulado_congelar_tarjeta!();
   }
 
   private async estadoDe(tx: TransaccionBelo): Promise<EstadoBelo> {
     const e: EstadoBelo = { transaccionId: tx.id, estado: tx.status };
     if (tx.status === "awaiting_approval" && tx.approval) {
-      const codigoDemo = this.cliente.simulado_leer_codigo ? await this.cliente.simulado_leer_codigo({ transactionId: tx.id }) : undefined;
+      const codigoDemo = this.cliente.simulado_leer_codigo ? await this.api.simulado_leer_codigo!({ transactionId: tx.id }) : undefined;
       e.aprobacion = { transaccionId: tx.id, link: tx.approval.url, venceEn: tx.approval.expiresAt, ...(codigoDemo ? { codigoDemo } : {}) };
     }
     if (tx.status === "success") e.movimientoId = tx.id;

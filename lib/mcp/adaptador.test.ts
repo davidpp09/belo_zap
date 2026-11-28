@@ -4,6 +4,8 @@ import actividad from "@/data/account.activity.json";
 import type { Movimiento } from "@/lib/contrato";
 import { AdaptadorBelo } from "./adaptador";
 import { BeloSimulado } from "./belo/simulado";
+import { ErrorNegocioBelo } from "./errores";
+import { ErrorConexion } from "@/lib/operaciones/reintentos";
 
 const crear = () => new AdaptadorBelo(new BeloSimulado(undefined, { generarCodigo: () => "482913" }));
 
@@ -64,5 +66,42 @@ describe("AdaptadorBelo: conversión y envío con aprobación en Belo", () => {
     await a.confirmar("swap", cot.transaccionId);
     ahora += 16 * 60_000;
     expect(await a.consultar(cot.transaccionId)).toMatchObject({ estado: "failed", motivo: "approval_expired" });
+  });
+});
+
+describe("AdaptadorBelo: errores del MCP", () => {
+  it("sin saldo, el preview de conversión falla con un error de dominio en español (nunca el texto crudo)", async () => {
+    const error = await crear().pedirConversion(999_999).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ErrorNegocioBelo);
+    expect(error).toMatchObject({ codigo: "insufficient_funds", message: "No te alcanza el saldo para esta operación" });
+    expect(String((error as Error).message)).not.toMatch(/insufficient|balance|hint/i);
+  });
+
+  it("lo mismo para el preview de envío", async () => {
+    const a = crear();
+    const [mama] = await a.contactos();
+    await expect(a.pedirEnvio(mama.direccion, 999_999)).rejects.toMatchObject({ codigo: "insufficient_funds", message: "No te alcanza el saldo para esta operación" });
+  });
+
+  it("los cortes de red no se traducen: siguen siendo ErrorConexion para poder reintentar", async () => {
+    const belo = new BeloSimulado();
+    const a = new AdaptadorBelo(belo);
+    const cot = await a.pedirConversion(100);
+    belo.inyectarFallas(["antes"]);
+    await expect(a.confirmar("swap", cot.transaccionId)).rejects.toBeInstanceOf(ErrorConexion);
+  });
+
+  it("si ya no alcanza ni para cotizar 1 USDC, tasaUsdColt usa la última tasa conocida", async () => {
+    const belo = new BeloSimulado(undefined, { generarCodigo: () => "482913" });
+    const a = new AdaptadorBelo(belo);
+    expect(await a.tasaUsdColt()).toBe(4000);
+    const [mama] = await a.contactos();
+    const cot = await a.pedirEnvio(mama.direccion, 51404); // vacía el saldo USDC
+    await a.confirmar("transfer", cot.transaccionId);
+    await a.aprobarConCodigoSimulado(cot.transaccionId, "482913");
+    await a.consultar(cot.transaccionId);
+    expect(await a.tasaUsdColt()).toBe(4000);
+    const sinHistoria = new AdaptadorBelo(new BeloSimulado(belo.exportar()));
+    await expect(sinHistoria.tasaUsdColt()).rejects.toMatchObject({ message: "No te alcanza el saldo para esta operación" });
   });
 });

@@ -3,6 +3,7 @@
 import type { OperacionAprobable, PasoTraza, PropuestaReparto, RevisionEscudo } from "@/lib/contrato";
 import * as t from "@/lib/explicacion/plantillas";
 import type { DepsGranja } from "@/lib/granja/orquestador";
+import { mensajeParaPersona } from "@/lib/mcp/errores";
 import type { EstadoBelo } from "@/lib/mcp/tipos";
 import { transicionar } from "@/lib/operaciones/estados";
 import type { EstadoApp } from "@/lib/persistencia/estado";
@@ -60,11 +61,12 @@ export class GestorAprobacionBelo {
       d = { ...transicionar(d, "cancelada"), explicacion: t.explicarLinkVencido() };
       this.paso(id, { agente: "explorer", accion: `Venció el link de aprobación de Belo (${e.transaccionId}): no se movió nada`, resultado: "ok" });
     } else if (e.estado === "failed") {
-      d = { ...transicionar(d, "fallida"), explicacion: t.explicarFallida(e.motivo ?? "Belo rechazó la operación") };
+      const motivo = mensajeParaPersona(e.motivo); // nunca el code crudo de Belo
+      d = { ...transicionar(d, "fallida"), explicacion: t.explicarFallida(motivo) };
       const estado = this.ctx.estado();
       estado.colaFallos = [...estado.colaFallos.filter((f) => f.llave !== d.llaveIdempotencia),
-        { operacionId: id, llave: d.llaveIdempotencia, estado: "fallida", motivo: e.motivo ?? "" }];
-      this.paso(id, { agente: "explorer", accion: `Belo informa que la operación falló (${e.transaccionId}): ${e.motivo ?? ""}`, resultado: "riesgo" });
+        { operacionId: id, llave: d.llaveIdempotencia, estado: "fallida", motivo }];
+      this.paso(id, { agente: "explorer", accion: `Belo informa que la operación falló (${e.transaccionId}): ${motivo}`, resultado: "riesgo" });
     }
 
     const estado = this.ctx.estado();

@@ -115,6 +115,26 @@ describe("envío: preview_transfer por BELOTAG → confirm_transfer → aprobaci
   });
 });
 
+describe("saldo insuficiente al liquidar", () => {
+  it("si al liquidar ya no alcanza el saldo, queda fallida con el motivo en español", async () => {
+    const s = crear();
+    const p = await propuestaDe(s.simularCobro(300000)); // USDC: 3.514,04
+    const ep = await s.aprobar(p.id, p.llaveIdempotencia); // pide convertir 1.200
+    const r = await s.revisarEnvio("mandale 3.000 a mi mamá"); // con historial: pendiente
+    const er = await s.aprobarEnvio(r.id, r.llaveIdempotencia); // 3.000 alcanzan hoy
+    expect(er.estado).toBe("esperando_aprobacion");
+    await s.aprobarConCodigo(p.id, ep.aprobacionBelo!.codigoDemo!);
+    await s.consultarOperacion(p.id); // se liquida la conversión: quedan 2.314,04
+    await s.aprobarConCodigo(r.id, er.aprobacionBelo!.codigoDemo!);
+    const fin = await s.consultarOperacion(r.id);
+    if (fin.tipo !== "envio") throw new Error(fin.tipo);
+    expect(fin.revision.estado).toBe("fallida");
+    expect(fin.revision.explicacion).toContain("No te alcanza el saldo para esta operación");
+    expect(fin.revision.explicacion).not.toMatch(/insufficient/i);
+    expect(await usdc(s)).toBe(351404 - 120000);
+  });
+});
+
 describe("lo simulado", () => {
   it("congelar la tarjeta funciona en la demo con una herramienta simulado_*", async () => {
     const s = crear();
