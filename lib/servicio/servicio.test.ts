@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+import reglasDefault from "@/data/reglas.default.json";
+import escenarios from "@/data/escenarios.json";
+import { almacenMemoria, type Almacen } from "@/lib/persistencia/almacen";
+import { CobroSinPropuesta, ServicioBeloZap } from "./servicio";
+
+function crear(almacen: Almacen = almacenMemoria()) {
+  let n = 0;
+  return new ServicioBeloZap({ almacen, dormir: async () => {}, nuevaLlave: () => `idem_test_${++n}` });
+}
+const rampCalls = (s: ServicioBeloZap) => s.mcp.llamadas.filter((l) => l === "ramp.fiat_crypto").length;
+
+describe("ServicioBeloZap: flujo de la demo", () => {
+  it("cobro → propuesta pendiente → aprobar → confirmada con traza", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    expect(p.estado).toBe("pendiente");
+    const c = await s.aprobar(p.id, p.llaveIdempotencia);
+    expect(c.estado).toBe("confirmada");
+    expect(c.explicacion).toContain("COP 4.800.000");
+    const traza = await s.obtenerTraza(p.id);
+    expect(traza.map((t) => t.agente)).toEqual(["orquestador", "explorer", "shadow", "juez", "persona"]);
+  });
+
+  it("caso 7: aprobar dos veces con la misma llave ejecuta una sola vez", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    const a = await s.aprobar(p.id, p.llaveIdempotencia);
+    const b = await s.aprobar(p.id, p.llaveIdempotencia);
+    expect(b).toEqual(a);
+    expect(rampCalls(s)).toBe(1);
+  });
+
+  it("caso 7 concurrente: dos clics simultáneos ejecutan una vez", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    const [a, b] = await Promise.all([s.aprobar(p.id, p.llaveIdempotencia), s.aprobar(p.id, p.llaveIdempotencia)]);
+    expect(a.estado).toBe("confirmada");
+    expect(b).toEqual(a);
+    expect(rampCalls(s)).toBe(1);
+  });
+
+  it("caso 7 tras recargar la página: el estado persistido evita la doble ejecución", async () => {
+    const almacen = almacenMemoria();
+    const s1 = crear(almacen);
+    const p = await s1.simularCobro(300000);
+    await s1.aprobar(p.id, p.llaveIdempotencia);
+    const s2 = crear(almacen);
+    const otra = await s2.aprobar(p.id, p.llaveIdempotencia);
+    expect(otra.estado).toBe("confirmada");
+    expect(rampCalls(s2)).toBe(0);
+  });
+
+  it("una llave distinta a la de la propuesta no aprueba nada", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    await expect(s.aprobar(p.id, "llave_falsa")).rejects.toThrow();
+    expect(rampCalls(s)).toBe(0);
+  });
+
+  it("un segundo cobro del mes ya ve lo convertido (caso 3 integrado)", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    await s.aprobar(p.id, p.llaveIdempotencia);
+    const p2 = await s.simularCobro(300000);
+    expect(p2.reparto.convertir).toBe(0);
+    expect(p2.reparto.libre).toBe(180000);
+    expect(p2.fugaEvitada).toBe(4500);
+  });
+
+  it("bajo el umbral no hay propuesta: lanza CobroSinPropuesta con el aviso", async () => {
+    const s = crear();
+    const e = await s.simularCobro(40000).catch((x) => x);
+    expect(e).toBeInstanceOf(CobroSinPropuesta);
+    expect(e.tipo).toBe("aviso");
+  });
+});
+
+describe("ServicioBeloZap: rechazar y ajustar", () => {
+  it("rechazar deja la propuesta cancelada y ya no se puede aprobar", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    expect((await s.rechazar(p.id)).estado).toBe("cancelada");
+    await expect(s.aprobar(p.id, p.llaveIdempotencia)).rejects.toThrow();
+    expect(rampCalls(s)).toBe(0);
+  });
+
+  it("ajustar cancela la anterior y genera una nueva con llave nueva y reglas nuevas", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    const nueva = await s.ajustar(p.id, { ...reglasDefault, impuestosPct: 30 });
+    expect(nueva.id).not.toBe(p.id);
+    expect(nueva.llaveIdempotencia).not.toBe(p.llaveIdempotencia);
+    expect(nueva.cobro.id).toBe(p.cobro.id);
+    expect(nueva.reparto.impuestos).toBe(90000);
+    expect((await s.obtenerPropuesta(p.id))?.estado).toBe("cancelada");
+    expect((await s.obtenerReglas()).impuestosPct).toBe(30);
+  });
+
+  it("guardarReglas rechaza reglas inválidas y no las guarda", async () => {
+    const s = crear();
+    await expect(s.guardarReglas({ ...reglasDefault, ahorroPct: 90 })).rejects.toThrow();
+    expect(await s.obtenerReglas()).toEqual(reglasDefault);
+  });
+});
+
+describe("ServicioBeloZap: fallas de conexión", () => {
+  it("si la red no vuelve, queda desconocida y va a la cola de fallos", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    s.mcp.inyectarFallas(["antes", "antes", "antes", "antes", "antes"]);
+    const r = await s.aprobar(p.id, p.llaveIdempotencia);
+    expect(r.estado).toBe("desconocida");
+    expect(s.colaFallos()).toHaveLength(1);
+  });
+
+  it("revalidar una desconocida la confirma sin convertir dos veces", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    s.mcp.inyectarFallas(["despues", "antes", "antes", "antes", "antes"]);
+    await s.aprobar(p.id, p.llaveIdempotencia);
+    const r = await s.revalidar(p.id);
+    expect(r.estado).toBe("confirmada");
+    const conversiones = (await s.mcp.accountActivity()).filter((m) => m.tipo === "conversion");
+    expect(conversiones).toHaveLength(4); // 3 históricas + 1
+    expect(s.colaFallos()).toHaveLength(0);
+  });
+
+  it("un corte momentáneo se reintenta y confirma", async () => {
+    const s = crear();
+    const p = await s.simularCobro(300000);
+    s.mcp.inyectarFallas(["antes", "antes"]);
+    expect((await s.aprobar(p.id, p.llaveIdempotencia)).estado).toBe("confirmada");
+  });
+});
+
+describe("ServicioBeloZap: escudo y tarjeta", () => {
+  it("caso 8 de punta a punta y congelar tarjeta", async () => {
+    const s = crear();
+    const r = await s.revisarEnvio(escenarios.pedidoEstafa.texto);
+    expect(r.estado).toBe("bloqueada");
+    expect(rampCalls(s)).toBe(0);
+    expect(await s.congelarTarjeta()).toEqual({ congelada: true });
+    expect((await s.obtenerTraza(r.id)).length).toBeGreaterThan(0);
+  });
+
+  it("caso 9 de punta a punta", async () => {
+    const r = await crear().revisarEnvio(escenarios.pedidoLegitimo.texto);
+    expect(r.estado).toBe("pendiente");
+    expect(r.senales).toEqual([]);
+  });
+});

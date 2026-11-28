@@ -1,0 +1,55 @@
+// Explicaciones de respaldo, deterministas. Solo usan números ya calculados por código.
+// Nunca prometen rendimientos ni predicen el tipo de cambio.
+import type { Centavos, PropuestaReparto } from "@/lib/contrato";
+import { formatearCop, formatearUsd as usd } from "@/lib/dinero/formato";
+import type { EvaluacionEnvio } from "@/lib/escudo/senales";
+
+export function explicarPropuesta(p: Pick<PropuestaReparto, "cobro" | "reparto" | "fugaEvitada" | "faltaParaGastos">): string {
+  const { impuestos, ahorro, convertir, libre } = p.reparto;
+  const partes = [
+    `Recibiste ${usd(p.cobro.monto)}. Según tus reglas, ${usd(impuestos)} quedan para impuestos y ${usd(ahorro)} de ahorro, los dos en USDC.`,
+  ];
+  if (convertir === 0) {
+    partes.push(`Tus gastos del mes ya están cubiertos, así que no hace falta convertir nada; ${usd(libre)} quedan libres en USDC.`);
+  } else if (libre === 0) {
+    partes.push(`Te propongo convertir ${usd(convertir)} a pesos para tus gastos del mes; no queda saldo libre.`);
+  } else {
+    partes.push(`Te propongo convertir solo ${usd(convertir)} a pesos para tus gastos del mes; ${usd(libre)} quedan libres en USDC.`);
+  }
+  if (p.faltaParaGastos > 0) partes.push(`Ojo: faltan ${usd(p.faltaParaGastos)} para tus gastos del mes.`);
+  if (p.fugaEvitada > 0) partes.push(`Si convirtieras todo hoy pagarías unos ${usd(p.fugaEvitada)} de más en cambio.`);
+  return partes.join(" ");
+}
+
+export function explicarConfirmada(p: PropuestaReparto): string {
+  const conversion = p.reparto.convertir > 0
+    ? `Se convirtieron ${usd(p.reparto.convertir)} y recibiste ${formatearCop(p.convertirEnCop)}.`
+    : "No hizo falta convertir nada.";
+  return `Listo: aprobaste el reparto de tu cobro de ${usd(p.cobro.monto)}. ${conversion} ` +
+    `${usd(p.reparto.impuestos)} quedan para impuestos, ${usd(p.reparto.ahorro)} de ahorro y ${usd(p.reparto.libre)} libres, todo en USDC.`;
+}
+
+export const explicarDesconocida = () =>
+  "No pudimos confirmar la operación porque se cortó la conexión. No la damos por fallida: la vamos a revalidar antes de hacer nada más.";
+
+export const explicarFallida = (motivo: string) => `La operación no se hizo: ${motivo}. No se movió dinero.`;
+
+export const explicarCancelada = () => "Rechazaste la propuesta. No se movió nada.";
+
+export const explicarBajoUmbral = (cobro: Centavos, umbral: Centavos) =>
+  `Recibiste ${usd(cobro)}. Como es menor a tu umbral de ${usd(umbral)}, no propongo reparto: queda todo en USDC.`;
+
+export const explicarEscalado = () =>
+  "Encontré una diferencia entre lo que leí y la fuente, así que no propongo nada. Te lo paso para que lo revises.";
+
+export function explicarEscudo(bloqueada: boolean, ev: EvaluacionEnvio, monto: Centavos | null, destino: string): string {
+  if (monto === null) return "No pude entender el monto del pedido, así que no hice nada. No se movió dinero.";
+  if (bloqueada) {
+    const n = ev.reglasVioladas.length;
+    const estafa = ev.senales.some((s) => s.tipo === "urgencia") ? " y tiene una señal clásica de estafa" : "";
+    return `Frené este envío porque rompe ${n} de tus reglas${estafa}. No se movió nada. ` +
+      "Si no lo pediste tú, te recomiendo congelar tu tarjeta.";
+  }
+  if (ev.senales.length === 0) return `Envío de ${usd(monto)} a ${destino}, a quien ya le enviaste antes. No hay alertas. ¿Lo apruebas?`;
+  return `Envío de ${usd(monto)} a ${destino}. Ojo: ${ev.senales.map((s) => s.detalle).join(" ")} Revisalo antes de aprobar.`;
+}

@@ -34,6 +34,11 @@ export class RegistroIdempotente<T> {
     }
   }
 
+  /** Actualiza el resultado guardado de una llave (p. ej., al revalidar una desconocida). */
+  registrar(llave: string, valor: T): void {
+    this.hechos.set(llave, valor);
+  }
+
   exportar(): Record<string, T> {
     return Object.fromEntries(this.hechos);
   }

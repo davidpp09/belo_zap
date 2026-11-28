@@ -1,0 +1,190 @@
+// Servicio que implementa el contrato con la UI. Corre en el navegador; persiste en localStorage.
+import escenarios from "@/data/escenarios.json";
+import type { ApiBeloZap, Centavos, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
+import { validarReglas } from "@/lib/dinero/reglas";
+import type { Senal } from "@/lib/escudo/senales";
+import { type DepsGranja, procesarCobro, procesarEnvio } from "@/lib/granja/orquestador";
+import { McpSimulado } from "@/lib/mcp/simulado";
+import { RegistroIdempotente } from "@/lib/operaciones/idempotencia";
+import type { Almacen } from "@/lib/persistencia/almacen";
+import { cargarEstado, type EstadoApp, type Ejecucion, type FalloEnCola, guardarEstado } from "@/lib/persistencia/estado";
+import { ejecutarAprobacion, aplicarEjecucion } from "./aprobacion";
+import { cancelar } from "./cancelacion";
+
+const LARGO_MAXIMO_PEDIDO = 500;
+
+/** El cobro no genera propuesta: queda solo un aviso, o se escala a la persona. */
+export class CobroSinPropuesta extends Error {
+  constructor(
+    readonly tipo: "aviso" | "escalado",
+    readonly explicacion: string,
+    readonly operacionId: string,
+    readonly senales: Senal[] = [],
+  ) {
+    super(explicacion);
+    this.name = "CobroSinPropuesta";
+  }
+}
+
+export interface OpcionesServicio {
+  almacen: Almacen;
+  dormir?: (ms: number) => Promise<void>;
+  nuevaLlave?: () => string;
+}
+
+export class ServicioBeloZap implements ApiBeloZap {
+  readonly mcp: McpSimulado;
+  private estado: EstadoApp;
+  private readonly registro: RegistroIdempotente<Ejecucion>;
+
+  constructor(private readonly op: OpcionesServicio) {
+    this.estado = cargarEstado(op.almacen);
+    const { movimientosNuevos, tarjetaCongelada, rampHechas } = this.estado;
+    this.mcp = new McpSimulado({ movimientosNuevos, tarjetaCongelada, rampHechas });
+    this.registro = new RegistroIdempotente(this.estado.ejecuciones);
+  }
+
+  async obtenerReglas(): Promise<Reglas> {
+    return { ...this.estado.reglas };
+  }
+
+  async guardarReglas(r: Reglas): Promise<Reglas> {
+    validarReglas(r); // lanza si son inválidas: los límites se validan en código
+    this.estado.reglas = { ...r };
+    this.guardar();
+    return { ...r };
+  }
+
+  async simularCobro(montoUsd: Centavos): Promise<PropuestaReparto> {
+    const { contraparte, canal } = escenarios.cobroDemo;
+    const cobro = this.mcp.simularCobroEntrante(montoUsd, contraparte, canal as "deel");
+    return this.proponer(cobro.id);
+  }
+
+  async aprobar(propuestaId: string, llave: string): Promise<PropuestaReparto> {
+    const p = this.propuesta(propuestaId);
+    if (llave !== p.llaveIdempotencia) throw new Error("La llave no corresponde a esta propuesta");
+    await this.registro.ejecutarUnaVez(llave, async () => {
+      const actual = this.propuesta(propuestaId);
+      if (actual.estado !== "pendiente") throw new Error(`La propuesta está ${actual.estado}, no se puede aprobar`);
+      const ej = await ejecutarAprobacion(this.mcp, actual, this.op.dormir);
+      this.aplicar(propuestaId, ej, "Andrea aprueba");
+      return ej;
+    });
+    this.guardar(); // la llave queda en el registro recién al resolver: persistirla también
+    return this.copia(propuestaId);
+  }
+
+  /** Reintenta una operación desconocida con la misma llave (el MCP no la duplica). */
+  async revalidar(propuestaId: string): Promise<PropuestaReparto> {
+    const p = this.propuesta(propuestaId);
+    if (p.estado !== "desconocida") return this.copia(propuestaId);
+    const ej = await ejecutarAprobacion(this.mcp, p, this.op.dormir);
+    if (ej.estado !== "desconocida") {
+      this.registro.registrar(p.llaveIdempotencia, ej);
+      this.aplicar(propuestaId, ej, "Revalida la operación");
+    }
+    return this.copia(propuestaId);
+  }
+
+  async rechazar(propuestaId: string): Promise<PropuestaReparto> {
+    this.estado.propuestas[propuestaId] = cancelar(this.propuesta(propuestaId));
+    this.traza(propuestaId, { agente: "persona", accion: "Andrea rechaza", resultado: "ok" });
+    this.guardar();
+    return this.copia(propuestaId);
+  }
+
+  /** "Ajustar": nuevas reglas, la propuesta anterior pasa a cancelada y sale una nueva con llave nueva. */
+  async ajustar(propuestaId: string, reglas: Reglas): Promise<PropuestaReparto> {
+    const anterior = this.propuesta(propuestaId);
+    const cancelada = cancelar(anterior); // lanza si ya no está pendiente
+    await this.guardarReglas(reglas);
+    this.estado.propuestas[propuestaId] = cancelada;
+    this.traza(propuestaId, { agente: "persona", accion: "Andrea ajusta las reglas", resultado: "ok" });
+    this.guardar();
+    return this.proponer(anterior.cobro.id);
+  }
+
+  async revisarEnvio(texto: string): Promise<RevisionEscudo> {
+    if (typeof texto !== "string" || texto.trim() === "") throw new Error("El pedido está vacío");
+    const { revision, traza } = await procesarEnvio(texto.slice(0, LARGO_MAXIMO_PEDIDO), this.deps());
+    this.estado.revisiones[revision.id] = revision;
+    this.estado.trazas[revision.id] = traza;
+    this.guardar();
+    return structuredClone(revision);
+  }
+
+  async congelarTarjeta(): Promise<{ congelada: boolean }> {
+    const { estado } = await this.mcp.cardManage("congelar");
+    this.guardar();
+    return { congelada: estado === "congelada" };
+  }
+
+  async obtenerTraza(operacionId: string): Promise<PasoTraza[]> {
+    return structuredClone(this.estado.trazas[operacionId] ?? []);
+  }
+
+  async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> {
+    return this.estado.propuestas[id] ? this.copia(id) : undefined;
+  }
+
+  colaFallos(): FalloEnCola[] {
+    return structuredClone(this.estado.colaFallos);
+  }
+
+  private async proponer(cobroId: string): Promise<PropuestaReparto> {
+    const r = await procesarCobro(cobroId, this.deps());
+    if (r.tipo !== "propuesta") {
+      const id = this.nuevoId("cob");
+      this.estado.trazas[id] = r.traza;
+      this.guardar();
+      throw new CobroSinPropuesta(r.tipo, r.explicacion, id, r.tipo === "escalado" ? r.senales : []);
+    }
+    this.estado.propuestas[r.propuesta.id] = r.propuesta;
+    this.estado.trazas[r.propuesta.id] = r.traza;
+    this.guardar();
+    return structuredClone(r.propuesta);
+  }
+
+  private aplicar(propuestaId: string, ej: Ejecucion, accion: string): void {
+    const { propuesta, fallos } = aplicarEjecucion(this.propuesta(propuestaId), ej, this.estado.colaFallos);
+    this.estado.propuestas[propuestaId] = propuesta;
+    this.estado.colaFallos = fallos;
+    this.traza(propuestaId, { agente: "persona", accion, resultado: ej.estado === "confirmada" ? "ok" : "riesgo" });
+    this.guardar();
+  }
+
+  private deps(): DepsGranja {
+    return {
+      mcp: this.mcp,
+      reglas: this.estado.reglas,
+      nuevoId: (p) => this.nuevoId(p),
+      nuevaLlave: this.op.nuevaLlave ?? (() => `idem_${crypto.randomUUID()}`),
+    };
+  }
+
+  private nuevoId(prefijo: string): string {
+    this.estado.contador += 1;
+    return `${prefijo}_${String(this.estado.contador).padStart(3, "0")}`;
+  }
+
+  private propuesta(id: string): PropuestaReparto {
+    const p = this.estado.propuestas[id];
+    if (!p) throw new Error(`No existe la propuesta ${id}`);
+    return p;
+  }
+
+  private copia(id: string): PropuestaReparto {
+    return structuredClone(this.propuesta(id));
+  }
+
+  private traza(id: string, paso: PasoTraza): void {
+    this.estado.trazas[id] = [...(this.estado.trazas[id] ?? []), paso];
+  }
+
+  private guardar(): void {
+    const snap = this.mcp.exportar();
+    this.estado = { ...this.estado, ...snap, ejecuciones: this.registro.exportar() };
+    guardarEstado(this.op.almacen, this.estado);
+  }
+}
