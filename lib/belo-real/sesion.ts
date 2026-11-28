@@ -12,6 +12,8 @@ export interface SesionBelo {
   tokens?: OAuthTokens;
   verificador?: string;
   estadoOAuth?: string;
+  /** El último state ya canjeado: si el navegador repite la vuelta, se reconoce sin canjear otra vez. */
+  estadoUsado?: string;
 }
 
 /** %LOCALAPPDATA%/belo-zap/sesion.json en Windows; ~/.local/share/belo-zap/sesion.json en Mac o Linux. */
