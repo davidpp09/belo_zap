@@ -49,7 +49,7 @@ export interface EstadoApp {
   colaFallos: FalloEnCola[];
   trazas: Record<string, PasoTraza[]>;
   belo: SnapshotBelo; // simulación del MCP de Belo: transacciones, cotizaciones, códigos, tarjeta
-  cotizaciones: Record<string, CotizacionConversion>; // última cotización de Belo de cada propuesta (vence en ~30 s)
+  cotizaciones: Record<string, CotizacionConversion>; // última cotización de Belo de cada propuesta (vence a los 65 s)
   contador: number;   // para IDs legibles: prop_001, esc_002…
   meta?: MetaGuardada; // Metas: opcional, así el estado guardado antes sigue sirviendo
 }

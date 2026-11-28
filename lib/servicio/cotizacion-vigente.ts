@@ -1,4 +1,4 @@
-// Al aprobar, la cotización de Belo puede haber vencido (~30 s). Como Belo, "la cotización se actualiza sola":
+// Al aprobar, la cotización de Belo puede haber vencido (65 s). Como Belo, "la cotización se actualiza sola":
 // se pide una nueva para la misma operación (misma llave). Si los COLt cambian más de 2 %, se vuelve a preguntar.
 import type { PasoTraza, PropuestaReparto } from "@/lib/contrato";
 import { formatearColt } from "@/lib/dinero/formato";
@@ -35,7 +35,7 @@ export async function asegurarCotizacion(
   const actualizada = { ...p, convertirEnColt: nueva.recibeColt, tasaUsdColt: nueva.tasa };
   const bps = cambioBps(p.convertirEnColt, nueva.recibeColt);
   const pct = `${(bps / 100).toFixed(2).replace(".", ",")} %`;
-  const base = `La cotización de Belo venció (más de 30 s); se pidió una nueva: ${formatearColt(nueva.recibeColt)} (antes ${formatearColt(p.convertirEnColt)}, cambio de ${pct})`;
+  const base = `La cotización de Belo venció (más de 65 s); se pidió una nueva: ${formatearColt(nueva.recibeColt)} (antes ${formatearColt(p.convertirEnColt)}, cambio de ${pct})`;
 
   // Comparación exacta en enteros: |nuevo − mostrado| × 10.000 > 200 × mostrado
   if (Math.abs(nueva.recibeColt - p.convertirEnColt) * 10_000 > TOPE_CAMBIO_BPS * p.convertirEnColt) {

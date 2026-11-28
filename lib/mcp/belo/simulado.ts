@@ -1,5 +1,5 @@
 // Simulación del MCP real de Belo: mismas herramientas, formas y flujo de aprobación. Nada de dinero real.
-// preview (vence en ~30 s) → confirm → awaiting_approval (link + código por correo, vence en 15 min) → pending → success | failed
+// preview (vence a los 65 s) → confirm → awaiting_approval (link + código por correo, vence en 15 min) → pending → success | failed
 import saldos from "@/data/account.balances.json";
 import escenarios from "@/data/escenarios.json";
 import type { Centavos, Movimiento } from "@/lib/contrato";

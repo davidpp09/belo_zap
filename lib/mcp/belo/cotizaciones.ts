@@ -10,7 +10,7 @@ import type { TransaccionBelo } from "./tipos";
 export const PRECIO_INICIAL = fx.tasa;                                // COLt por USDC (simulado)
 /** El real manda el precio con 18 decimales. */
 export const precioTexto = (precio: number) => `${precio}.${"0".repeat(18)}`;
-export const VIGENCIA_COTIZACION_MS = 30_000;                         // el precio se renueva cada ~30 s
+export const VIGENCIA_COTIZACION_MS = 65_000;                         // como la real: belo_preview_swap venció a los ~65 s (28 nov 2026)
 export const VIGENCIA_LINK_MS = 15 * 60_000;                          // el link de aprobación vence a los 15 min
 
 export interface SwapCalculado {

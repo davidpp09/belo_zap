@@ -44,7 +44,7 @@ describe("lectura", () => {
 });
 
 describe("conversión USDC → COLt: preview → confirm → awaiting_approval → pending → success", () => {
-  it("belo_preview_swap (SELL de Andrea) responde con la forma exacta del real y vence en ~30 s", async () => {
+  it("belo_preview_swap (SELL de Andrea) responde con la forma exacta del real y vence a los 65 s, como el real", async () => {
     const { belo } = crear();
     const q = await belo.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "120.00" });
     expect(Object.keys(q).sort()).toEqual(["baseAmount", "expiresAt", "id", "pairCode", "price", "quoteAmount", "status", "type"]);
@@ -52,7 +52,7 @@ describe("conversión USDC → COLt: preview → confirm → awaiting_approval �
     expect(q.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(q.price).toMatch(/^\d+\.\d{18}$/); // muchos decimales; la comisión va dentro del precio
     expect(q).not.toHaveProperty("fee");
-    expect(q.expiresAt).toBe("2026-11-28T15:00:30.000Z");
+    expect(q.expiresAt).toBe("2026-11-28T15:01:05.000Z");
     expect(await saldo(belo, "USDC")).toBe("514.04");
   });
 
@@ -73,10 +73,17 @@ describe("conversión USDC → COLt: preview → confirm → awaiting_approval �
     expect(await saldo(belo, "USDC")).toBe("519.04");
   });
 
-  it("la cotización vence a los ~30 s: confirmarla después falla", async () => {
+  it("a los 60 s la cotización sigue vigente (antes vencía a los 30 s)", async () => {
     const { belo, avanzar } = crear();
     const q = await belo.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "1.00" });
-    avanzar(31_000);
+    avanzar(60_000);
+    await expect(belo.belo_confirm_swap({ transactionId: q.id })).resolves.toMatchObject({ status: "awaiting_approval" });
+  });
+
+  it("la cotización vence a los 65 s, como la real: confirmarla después falla", async () => {
+    const { belo, avanzar } = crear();
+    const q = await belo.belo_preview_swap({ pairCode: "USDC/COLt", type: "SELL", quoteCurrency: "USDC", quoteAmount: "1.00" });
+    avanzar(66_000);
     await expect(belo.belo_confirm_swap({ transactionId: q.id })).rejects.toThrow(/venci/i);
   });
 

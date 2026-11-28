@@ -42,7 +42,7 @@ export interface CotizacionSwap {
   status: "pending";     // estado de la cotización (no de una transacción)
   pairCode: string;      // BASE/LOCAL, p. ej. "USDC/COLt"
   type: "BUY" | "SELL";  // BUY = comprar la base pagando con la moneda local
-  price: string;         // moneda local por 1 unidad de la base, con muchos decimales; se renueva cada ~30 s
+  price: string;         // moneda local por 1 unidad de la base, con muchos decimales; la cotización vence a los ~65 s
   baseAmount: string;    // la otra punta (BUY: base que recibo = quoteAmount / price)
   quoteAmount: string;   // lo pedido, en quoteCurrency, tal como se envió
   expiresAt: string;

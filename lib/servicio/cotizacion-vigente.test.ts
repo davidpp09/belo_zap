@@ -1,7 +1,8 @@
-// Aprobar después de que venció la cotización (~30 s) no falla: se renueva sola, como en Belo.
+// Aprobar después de que venció la cotización (65 s) no falla: se renueva sola, como en Belo.
 import { describe, expect, it } from "vitest";
 import type { PropuestaReparto, ResultadoCobro } from "@/lib/contrato";
 import { almacenMemoria } from "@/lib/persistencia/almacen";
+import { aprobarHastaConfirmar } from "./ayudas-prueba";
 import { ServicioBeloZap } from "./servicio";
 
 const SEG = 1000;
@@ -39,7 +40,7 @@ describe("cotización vigente al aprobar", () => {
     expect((await svc.obtenerTraza(p.id)).map((t) => t.accion).join("\n")).toMatch(/cotización.*venció.*nueva/i);
   });
 
-  it("dentro de los 30 s confirma la misma cotización que se mostró, sin pedir otra", async () => {
+  it("dentro de los 65 s confirma la misma cotización que se mostró, sin pedir otra", async () => {
     const { svc, avanzar } = crear();
     const p = await propuestaDe(svc.simularCobro(300000));
     const antes = veces(svc, "belo_preview_swap");
@@ -75,5 +76,17 @@ describe("cotización vigente al aprobar", () => {
     expect(e.estado).toBe("esperando_aprobacion");
     expect(e.convertirEnColt).toBe(4_680_000);
     expect(veces(svc, "belo_confirm_swap")).toBe(1);
+  });
+});
+
+describe("texto de la traza al renovar", () => {
+  it("dice que venció a los 65 s, no a los 30", async () => {
+    const { svc, avanzar } = crear();
+    const p = await propuestaDe(svc.simularCobro(300000));
+    avanzar(5 * MIN);
+    await aprobarHastaConfirmar(svc, p);
+    const traza = (await svc.obtenerTraza(p.id)).map((x) => x.accion).join(" ");
+    expect(traza).toContain("más de 65 s");
+    expect(traza).not.toContain("30 s");
   });
 });
