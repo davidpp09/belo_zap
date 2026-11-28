@@ -90,3 +90,28 @@ describe("calcularReparto: bordes", () => {
     expect(() => calcularReparto(300000, 0, { ...reglas, impuestosPct: 70, ahorroPct: 40 })).toThrow();
   });
 });
+
+describe("calcularReparto con meta (Metas)", () => {
+  it("sin aporte a meta, la línea de meta es 0 y el reparto no cambia", () => {
+    expect(aplicado(3000, 0).meta).toBe(0);
+  });
+
+  it("caso 1 con aporte de USD 66,67: sale de lo libre y la suma sigue cuadrando", () => {
+    const r = calcularReparto(usd(3000), 0, reglas, 6667);
+    if (!r.aplica) throw new Error("se esperaba reparto");
+    expect(r).toMatchObject({ impuestos: usd(750), ahorro: usd(450), convertir: usd(1200), meta: 6667, libre: usd(600) - 6667 });
+    expect(r.impuestos + r.ahorro + r.convertir + r.meta + r.libre).toBe(usd(3000));
+  });
+
+  it("la meta nunca le quita a los gastos fijos: si no hay libre, aparta solo lo que queda", () => {
+    const r = calcularReparto(usd(2000), 0, reglas, usd(500)); // 2000 − 500 − 300 − 1200 = 0 libre
+    if (!r.aplica) throw new Error("se esperaba reparto");
+    expect(r).toMatchObject({ convertir: usd(1200), meta: 0, libre: 0 });
+  });
+
+  it("aparta como máximo lo libre", () => {
+    const r = calcularReparto(usd(3000), 0, reglas, usd(1000));
+    if (!r.aplica) throw new Error("se esperaba reparto");
+    expect(r).toMatchObject({ meta: usd(600), libre: 0 });
+  });
+});

@@ -69,7 +69,7 @@ describe("Shadow", () => {
 });
 
 describe("Juez", () => {
-  const reparto = { aplica: true as const, impuestos: 1, ahorro: 1, convertir: 1, libre: 1, noConvertido: 3, fugaEvitada: 0, faltaParaGastos: 0 };
+  const reparto = { aplica: true as const, impuestos: 1, ahorro: 1, convertir: 1, meta: 0, libre: 1, noConvertido: 3, fugaEvitada: 0, faltaParaGastos: 0 };
 
   it("propone si todo coincide y aplica el reparto", () => {
     expect(juzgarCobro({ ok: true }, reparto).decision).toBe("proponer");
