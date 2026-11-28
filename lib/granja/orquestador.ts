@@ -1,5 +1,5 @@
 // Orquestador: recibe el evento, arma el plan y pasa por Explorer → Shadow → Juez.
-import type { PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
+import type { Movimiento, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
 import { convertirEnCop } from "@/lib/dinero/conversion";
 import { formatearUsd as usd } from "@/lib/dinero/formato";
 import { validarReglas } from "@/lib/dinero/reglas";
@@ -21,12 +21,12 @@ export interface DepsGranja {
   explorar?: typeof explorarCobro; // inyectable para probar al Shadow
 }
 
-export type ResultadoCobro =
+export type ResultadoGranja =
   | { tipo: "propuesta"; propuesta: PropuestaReparto; traza: PasoTraza[] }
-  | { tipo: "aviso"; explicacion: string; traza: PasoTraza[] }
-  | { tipo: "escalado"; senales: Senal[]; explicacion: string; traza: PasoTraza[] };
+  | { tipo: "aviso"; cobro: Movimiento; explicacion: string; traza: PasoTraza[] }
+  | { tipo: "escalado"; cobro: Movimiento; senales: Senal[]; explicacion: string; traza: PasoTraza[] };
 
-export async function procesarCobro(cobroId: string, d: DepsGranja): Promise<ResultadoCobro> {
+export async function procesarCobro(cobroId: string, d: DepsGranja): Promise<ResultadoGranja> {
   const traza: PasoTraza[] = [{ agente: "orquestador", accion: `Recibe el cobro ${cobroId} y arma el plan de reparto`, resultado: "ok" }];
 
   const h = (d.explorar ?? explorarCobro)(cobroId, await d.mcp.accountActivity());
@@ -40,11 +40,11 @@ export async function procesarCobro(cobroId: string, d: DepsGranja): Promise<Res
 
   if (decision.decision === "escalar") {
     traza.push({ agente: "juez", accion: "Las cifras no coinciden: no propone y escala a la persona", resultado: "escalado" });
-    return { tipo: "escalado", senales: decision.senales, explicacion: t.explicarEscalado(), traza };
+    return { tipo: "escalado", cobro: h.cobro, senales: decision.senales, explicacion: t.explicarEscalado(), traza };
   }
   if (decision.decision === "informar" || !reparto.aplica) {
     traza.push({ agente: "juez", accion: "Cobro bajo el umbral: solo informa", resultado: "ok" });
-    return { tipo: "aviso", explicacion: t.explicarBajoUmbral(h.cobro.monto, d.reglas.umbralCobro), traza };
+    return { tipo: "aviso", cobro: h.cobro, explicacion: t.explicarBajoUmbral(h.cobro.monto, d.reglas.umbralCobro), traza };
   }
 
   const { tasa } = await d.mcp.exchangeFx("USD/COP");

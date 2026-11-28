@@ -1,8 +1,7 @@
 // Servicio que implementa el contrato con la UI. Corre en el navegador; persiste en localStorage.
 import escenarios from "@/data/escenarios.json";
-import type { ApiBeloZap, Centavos, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
+import type { ApiBeloZap, Centavos, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
-import type { Senal } from "@/lib/escudo/senales";
 import { type DepsGranja, procesarCobro, procesarEnvio } from "@/lib/granja/orquestador";
 import { McpSimulado } from "@/lib/mcp/simulado";
 import { RegistroIdempotente } from "@/lib/operaciones/idempotencia";
@@ -12,19 +11,6 @@ import { ejecutarAprobacion, aplicarEjecucion } from "./aprobacion";
 import { cancelar } from "./cancelacion";
 
 const LARGO_MAXIMO_PEDIDO = 500;
-
-/** El cobro no genera propuesta: queda solo un aviso, o se escala a la persona. */
-export class CobroSinPropuesta extends Error {
-  constructor(
-    readonly tipo: "aviso" | "escalado",
-    readonly explicacion: string,
-    readonly operacionId: string,
-    readonly senales: Senal[] = [],
-  ) {
-    super(explicacion);
-    this.name = "CobroSinPropuesta";
-  }
-}
 
 export interface OpcionesServicio {
   almacen: Almacen;
@@ -55,7 +41,7 @@ export class ServicioBeloZap implements ApiBeloZap {
     return { ...r };
   }
 
-  async simularCobro(montoUsd: Centavos): Promise<PropuestaReparto> {
+  async simularCobro(montoUsd: Centavos): Promise<ResultadoCobro> {
     const { contraparte, canal } = escenarios.cobroDemo;
     const cobro = this.mcp.simularCobroEntrante(montoUsd, contraparte, canal as "deel");
     return this.proponer(cobro.id);
@@ -95,7 +81,7 @@ export class ServicioBeloZap implements ApiBeloZap {
   }
 
   /** "Ajustar": nuevas reglas, la propuesta anterior pasa a cancelada y sale una nueva con llave nueva. */
-  async ajustar(propuestaId: string, reglas: Reglas): Promise<PropuestaReparto> {
+  async ajustar(propuestaId: string, reglas: Reglas): Promise<ResultadoCobro> {
     const anterior = this.propuesta(propuestaId);
     const cancelada = cancelar(anterior); // lanza si ya no está pendiente
     await this.guardarReglas(reglas);
@@ -132,18 +118,21 @@ export class ServicioBeloZap implements ApiBeloZap {
     return structuredClone(this.estado.colaFallos);
   }
 
-  private async proponer(cobroId: string): Promise<PropuestaReparto> {
+  private async proponer(cobroId: string): Promise<ResultadoCobro> {
     const r = await procesarCobro(cobroId, this.deps());
-    if (r.tipo !== "propuesta") {
-      const id = this.nuevoId("cob");
-      this.estado.trazas[id] = r.traza;
+    if (r.tipo === "propuesta") {
+      this.estado.propuestas[r.propuesta.id] = r.propuesta;
+      this.estado.trazas[r.propuesta.id] = r.traza;
       this.guardar();
-      throw new CobroSinPropuesta(r.tipo, r.explicacion, id, r.tipo === "escalado" ? r.senales : []);
+      return { tipo: "propuesta", propuesta: structuredClone(r.propuesta) };
     }
-    this.estado.propuestas[r.propuesta.id] = r.propuesta;
-    this.estado.trazas[r.propuesta.id] = r.traza;
+    const operacionId = this.nuevoId("cob");
+    this.estado.trazas[operacionId] = r.traza;
     this.guardar();
-    return structuredClone(r.propuesta);
+    if (r.tipo === "escalado") {
+      return { tipo: "escalado", operacionId, cobro: r.cobro, senales: r.senales, explicacion: r.explicacion };
+    }
+    return { tipo: "sin_propuesta", motivo: "bajo_umbral", operacionId, cobro: r.cobro, explicacion: r.explicacion };
   }
 
   private aplicar(propuestaId: string, ej: Ejecucion, accion: string): void {
