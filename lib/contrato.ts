@@ -69,19 +69,34 @@ export interface PropuestaReparto {
   };
   convertirEnColt: Colt;           // COLt que recibe, a la tasa de la cotización
   tasaUsdColt: number;             // COLt por USDC de la cotización (belo_preview_swap)
-  fugaEvitada: Centavos;           // lo que costaría convertir todo hoy
+  fugaEvitada: Centavos;           // compatibilidad: ningún texto lo muestra como costo de cambio
   faltaParaGastos: Centavos;       // 0 si el mes queda cubierto
   explicacion: string;             // texto simple, ya listo para mostrar
   evidencia: string[];             // IDs de movimientos de donde salen los números
   aprobacionBelo?: AprobacionBelo; // presente desde "esperando_aprobacion"
 }
 
-/** Aprobación en Belo: link + código por correo. Así funciona el MCP real (belo_confirm_*). */
+/** Un monto con su moneda. USDC/USD: centavos enteros · COLt: unidades enteras. */
+export interface MontoMoneda {
+  monto: number;
+  moneda: Moneda;
+}
+
+/**
+ * Aprobación en Belo: link + código por correo, como el MCP real (belo_confirm_*).
+ * Trae ya calculado lo que muestra la tarjeta de Belo; la UI no calcula nada.
+ */
 export interface AprobacionBelo {
   transaccionId: string;  // id de la transacción en Belo (el del preview)
   link: string;           // link de aprobación (en la simulación es un dominio .test)
   venceEn: string;        // ISO 8601: 15 minutos después de confirmar
   codigoDemo?: string;    // SOLO SIMULACIÓN: en el real el código llega por correo y no lo ve la app
+  recibe: MontoMoneda;                                  // conversión: COLt · envío: USDC que llegan al destino
+  descuenta: MontoMoneda & { origen: string };          // lo que sale y de dónde ("Tu saldo en USDC de Belo")
+  precio: string | null;                                // conversión: "1 USDC = 4.000 COLt" · envío: null
+  destino: string | null;                               // envío: "Mamá (belotag $marthab)" · conversión: null
+  comision: MontoMoneda | null;                         // envío: comisión de Belo · conversión: null
+  notaComision: string | null;                          // conversión: "Incluida en el precio" · envío: null
 }
 
 export type SenalRiesgo =
@@ -194,4 +209,8 @@ export interface ApiBeloZap {
   obtenerSaldos(): Promise<Saldos>;
   /** Últimos movimientos, del más nuevo al más viejo (pantalla 0). Límite entre 1 y 50; por defecto 10. */
   obtenerMovimientos(limite?: number): Promise<Movimiento[]>;
+  /** Instantáneo, sin IA ni Belo: la propuesta tal como está guardada (para recargar la UI). undefined si no existe. */
+  obtenerPropuesta(propuestaId: string): Promise<PropuestaReparto | undefined>;
+  /** Instantáneo, sin IA ni Belo: la revisión del escudo tal como está guardada. undefined si no existe. */
+  obtenerRevision(revisionId: string): Promise<RevisionEscudo | undefined>;
 }

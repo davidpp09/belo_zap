@@ -6,6 +6,7 @@ import { evaluarEnvio, hayUrgencia } from "@/lib/escudo/senales";
 import * as t from "@/lib/explicacion/plantillas";
 import type { McpBelo } from "@/lib/mcp/tipos";
 import { transicionar } from "@/lib/operaciones/estados";
+import { detalleEnvio } from "./aprobacion-detalle";
 import { pedirYConfirmar } from "./belo-ejecucion";
 import type { Ejecucion, FalloEnCola } from "@/lib/persistencia/estado";
 
@@ -49,7 +50,7 @@ export function aplicarEjecucionEnvio(rev: RevisionEscudo, ej: Ejecucion, cola: 
   const { monto, destino } = rev.pedido;
   if (ej.estado === "esperando_aprobacion") {
     return {
-      revision: { ...base, aprobacionBelo: ej.aprobacion, explicacion: t.explicarEsperandoAprobacion() },
+      revision: { ...base, aprobacionBelo: detalleEnvio(ej.aprobacion, rev, ej.cotizacion), explicacion: t.explicarEsperandoAprobacion() },
       paso: { agente: "persona", accion: `Andrea aprueba el envío en Belo Zap: ${usd(monto)} a ${destino}; se pidió en Belo (${ej.transaccionId}) y espera el link de aprobación`, resultado: "ok" } as PasoTraza,
       fallos: sinEsta,
     };

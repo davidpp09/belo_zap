@@ -4,7 +4,7 @@ import type { Centavos, Movimiento } from "@/lib/contrato";
 import { centesimosATexto, precioATasa, textoACentesimos, textoAColt } from "./belo/decimales";
 import type { ClienteBelo, ContactoApi, ExtrasSimulados, TransaccionBelo } from "./belo/tipos";
 import { ErrorNegocioBelo, traducirErrorBelo } from "./errores";
-import type { ContactoBelo, CotizacionConversion, EstadoBelo, McpBelo, RespuestaSaldos, SolicitudBelo } from "./tipos";
+import type { ContactoBelo, CotizacionConversion, CotizacionEnvio, EstadoBelo, McpBelo, RespuestaSaldos } from "./tipos";
 
 type Cliente = ClienteBelo & Partial<ExtrasSimulados>;
 
@@ -102,9 +102,10 @@ export class AdaptadorBelo implements McpBelo {
     return { transaccionId: q.id, venceEn: q.expiresAt, tasa: this.ultimaTasa, recibeColt: textoAColt(q.baseAmount) };
   }
 
-  async pedirEnvio(direccion: ContactoBelo["direccion"], monto: Centavos): Promise<SolicitudBelo> {
+  async pedirEnvio(direccion: ContactoBelo["direccion"], monto: Centavos): Promise<CotizacionEnvio> {
     const q = await this.api.belo_preview_transfer({ address: direccion.valor, addressType: direccion.tipo, currency: "USDC", quoteAmount: centesimosATexto(monto) });
-    return { transaccionId: q.id, venceEn: q.expiresAt };
+    const debito = q.debits.find((d) => d.currency === "USDC")?.amount ?? q.amount;
+    return { transaccionId: q.id, venceEn: q.expiresAt, recibe: textoACentesimos(q.amount), debita: textoACentesimos(debito), comision: textoACentesimos(q.fee) };
   }
 
   async confirmar(tipo: "swap" | "transfer", transaccionId: string): Promise<EstadoBelo> {

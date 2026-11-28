@@ -23,7 +23,8 @@ describe("procesarCobro", () => {
     expect(p.evidencia).toContain("mov_041");
     expect(p.llaveIdempotencia).toBeTruthy();
     expect(p.explicacion).toContain("USD 1.200");
-    expect(p.explicacion).toContain("USD 27");
+    expect(p.explicacion).toContain("USD 1.800 siguen en dólares en tu cuenta de Belo");
+    expect(p.explicacion).not.toMatch(/de más|pagarías/);
     expect(r.traza.map((t) => t.agente)).toEqual(["orquestador", "explorer", "shadow", "juez"]);
     expect(d.mcp.llamadas).not.toContain("belo_confirm_swap");
   });

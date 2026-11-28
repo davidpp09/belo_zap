@@ -5,6 +5,7 @@ import * as t from "@/lib/explicacion/plantillas";
 import type { McpBelo } from "@/lib/mcp/tipos";
 import { transicionar } from "@/lib/operaciones/estados";
 import type { Ejecucion, FalloEnCola } from "@/lib/persistencia/estado";
+import { detalleConversion } from "./aprobacion-detalle";
 import { confirmarEnBelo, pedirYConfirmar } from "./belo-ejecucion";
 
 export async function ejecutarAprobacion(
@@ -45,7 +46,7 @@ export function aplicarEjecucion(
   const base = transicionar(p, ej.estado);
 
   if (ej.estado === "esperando_aprobacion") {
-    return { propuesta: { ...base, aprobacionBelo: ej.aprobacion, explicacion: t.explicarEsperandoAprobacion() }, fallos: sinEsta };
+    return { propuesta: { ...base, aprobacionBelo: detalleConversion(ej.aprobacion, base), explicacion: t.explicarEsperandoAprobacion() }, fallos: sinEsta };
   }
   if (ej.estado === "confirmada") {
     const evidencia = ej.detalle ? [...base.evidencia, ej.detalle] : base.evidencia;

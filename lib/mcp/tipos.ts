@@ -1,6 +1,6 @@
 // Puerto de dominio: lo que la granja y el servicio necesitan de Belo, ya en centavos y COLt enteros.
 // Lo implementa AdaptadorBelo sobre las herramientas del MCP real (o su simulación).
-import type { AprobacionBelo, Centavos, Colt, Movimiento, Saldo } from "@/lib/contrato";
+import type { Centavos, Colt, Movimiento, Saldo } from "@/lib/contrato";
 import type { EstadoTransaccion, TipoDireccion } from "./belo/tipos";
 
 /** Saldos de belo_get_balances: USDC en centavos, COLt en unidades enteras. */
@@ -21,6 +21,21 @@ export interface SolicitudBelo {
   venceEn: string;
 }
 
+/** belo_preview_transfer: lo que recibe el destino, lo que se debita y la comisión (en centavos USDC). */
+export interface CotizacionEnvio extends SolicitudBelo {
+  recibe: Centavos;
+  debita: Centavos;
+  comision: Centavos;
+}
+
+/** Link de aprobación que devuelve belo_confirm_* (el resto de la tarjeta lo arma el servicio). */
+export interface LinkAprobacion {
+  transaccionId: string;
+  link: string;
+  venceEn: string;
+  codigoDemo?: string; // solo simulación
+}
+
 export interface CotizacionConversion extends SolicitudBelo {
   tasa: number;     // COLt por USDC
   recibeColt: Colt;
@@ -29,7 +44,7 @@ export interface CotizacionConversion extends SolicitudBelo {
 export interface EstadoBelo {
   transaccionId: string;
   estado: EstadoTransaccion;   // awaiting_approval | pending | success | failed
-  aprobacion?: AprobacionBelo; // mientras espera el link de aprobación
+  aprobacion?: LinkAprobacion; // mientras espera el link de aprobación
   movimientoId?: string;       // cuando se liquidó (success)
   motivo?: string;             // cuando falló: approval_expired, insufficient_funds…
 }
@@ -42,7 +57,7 @@ export interface McpBelo {
   contactos(): Promise<ContactoBelo[]>;          // belo_list_contacts
   tasaUsdColt(): Promise<number>;                // belo_preview_swap (USDC/COLt)
   pedirConversion(montoUsd: Centavos): Promise<CotizacionConversion>;                       // belo_preview_swap
-  pedirEnvio(direccion: ContactoBelo["direccion"], monto: Centavos): Promise<SolicitudBelo>; // belo_preview_transfer
+  pedirEnvio(direccion: ContactoBelo["direccion"], monto: Centavos): Promise<CotizacionEnvio>; // belo_preview_transfer
   confirmar(tipo: "swap" | "transfer", transaccionId: string): Promise<EstadoBelo>;         // belo_confirm_*
   consultar(transaccionId: string): Promise<EstadoBelo>;                                    // belo_get_transaction
   /** SIMULADO: en el real la persona abre el link de Belo y escribe el código del correo. */

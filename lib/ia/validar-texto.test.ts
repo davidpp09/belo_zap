@@ -25,7 +25,7 @@ describe("validarTextoIa: el Shadow revisa el texto de la IA", () => {
 
   it("acepta un texto que solo usa números calculados", () => {
     const texto = "Te llegaron USD 3.000: USD 750 a impuestos (25 %) y USD 450 de ahorro. " +
-      "Convertimos USD 1.200 (COLt 4.800.000) y quedan USD 600. Te ahorrás unos USD 27.";
+      "Convertimos USD 1.200 (COLt 4.800.000) y quedan USD 600.";
     expect(validarTextoIa(texto, permitidos)).toEqual({ ok: true });
   });
 
@@ -43,6 +43,17 @@ describe("validarTextoIa: el Shadow revisa el texto de la IA", () => {
   it("rechaza promesas de rendimiento o predicciones del mercado", () => {
     expect(validarTextoIa("Con esto vas a ganar un buen rendimiento.", permitidos).ok).toBe(false);
     expect(validarTextoIa("El dólar va a subir, te conviene esperar.", permitidos).ok).toBe(false);
+  });
+
+  it("rechaza hablar del cambio como costo: de más, pérdida o ahorro en el cambio", () => {
+    expect(validarTextoIa("Si convirtieras todo pagarías USD 27 de más.", permitidos).ok).toBe(false);
+    expect(validarTextoIa("Convertir todo sería una pérdida para ti.", permitidos).ok).toBe(false);
+    expect(validarTextoIa("Te ahorras USD 27 en el cambio.", permitidos).ok).toBe(false);
+    expect(validarTextoIa("Con esta conversión ahorras dinero, tu reparto queda listo.", permitidos).ok).toBe(false);
+  });
+
+  it("pero acepta el ahorro como apartado del reparto", () => {
+    expect(validarTextoIa("Recibiste USD 3.000: USD 450 van a tu ahorro, en USDC.", permitidos)).toEqual({ ok: true });
   });
 
   it("rechaza que diga que ya movió plata", () => {

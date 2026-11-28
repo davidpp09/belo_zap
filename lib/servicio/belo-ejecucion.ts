@@ -26,5 +26,6 @@ export async function pedirYConfirmar(
 ): Promise<Ejecucion> {
   const cot = await ejecutarConReintentos(pedir, { dormir });
   if (cot.estado !== "confirmada") return { ...base, estado: cot.estado, intentos: cot.intentos, detalle: cot.error };
-  return confirmarEnBelo(mcp, tipo, base, cot.valor.transaccionId, dormir, cot.intentos);
+  const ej = await confirmarEnBelo(mcp, tipo, base, cot.valor.transaccionId, dormir, cot.intentos);
+  return { ...ej, cotizacion: cot.valor };
 }
