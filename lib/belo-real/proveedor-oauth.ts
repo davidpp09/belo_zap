@@ -2,10 +2,8 @@
 import { randomBytes } from "node:crypto";
 import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import type { OAuthClientInformationMixed, OAuthClientMetadata, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
+import { SCOPES_BELO } from "./permisos";
 import { guardarSesion, leerSesion } from "./sesion";
-
-// Solo lectura: sin swaps:execute ni transfers:initiate, el token no puede mover dinero aunque el código fallara.
-export const SCOPES_BELO = "account:read transactions:read offline_access";
 
 export class ProveedorOAuthBelo implements OAuthClientProvider {
   private urlAutorizacion?: URL;
@@ -38,14 +36,15 @@ export class ProveedorOAuthBelo implements OAuthClientProvider {
     return estadoOAuth;
   }
 
-  // Si cambió el puerto local, el registro anterior tiene otro redirect: se registra de nuevo.
+  // Si cambió el puerto local o los permisos, el registro anterior no sirve: se registra de nuevo.
   async clientInformation(): Promise<OAuthClientInformationMixed | undefined> {
     const sesion = await leerSesion();
-    return sesion.redirectRegistrado === this.redirect ? sesion.cliente : undefined;
+    const vigente = sesion.redirectRegistrado === this.redirect && sesion.scopesRegistrados === SCOPES_BELO;
+    return vigente ? sesion.cliente : undefined;
   }
 
   async saveClientInformation(cliente: OAuthClientInformationMixed): Promise<void> {
-    await guardarSesion({ cliente, redirectRegistrado: this.redirect });
+    await guardarSesion({ cliente, redirectRegistrado: this.redirect, scopesRegistrados: SCOPES_BELO });
   }
 
   async tokens(): Promise<OAuthTokens | undefined> {

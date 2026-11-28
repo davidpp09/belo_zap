@@ -9,6 +9,8 @@ import type { OAuthClientInformationMixed, OAuthTokens } from "@modelcontextprot
 export interface SesionBelo {
   cliente?: OAuthClientInformationMixed;
   redirectRegistrado?: string;
+  /** Los permisos con que se registró el cliente: si el login pide otros, se registra de nuevo. */
+  scopesRegistrados?: string;
   tokens?: OAuthTokens;
   verificador?: string;
   estadoOAuth?: string;
