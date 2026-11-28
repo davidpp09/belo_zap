@@ -1,12 +1,12 @@
 // Arma los saldos que ve la persona. El total en USD lo calcula el código con la tasa simulada, nunca la UI.
-import type { Saldo, Saldos } from "@/lib/contrato";
+import type { OrigenPrecio, Saldo, Saldos } from "@/lib/contrato";
 import { asegurarEntero } from "@/lib/dinero/centavos";
 import { coltACentavosUsd } from "@/lib/dinero/conversion";
 import type { McpBelo, RespuestaSaldos } from "@/lib/mcp/tipos";
 
 const ORDEN: Saldo["moneda"][] = ["USDC", "COLt"];
 
-export function armarSaldos(respuesta: RespuestaSaldos, tasaUsdColt: number): Saldos {
+export function armarSaldos(respuesta: RespuestaSaldos, tasaUsdColt: number, origenTasa: OrigenPrecio = "simulada"): Saldos {
   const saldos: Saldo[] = ORDEN.map((moneda) => {
     const disponible = respuesta.saldos.find((s) => s.moneda === moneda)?.disponible ?? 0;
     asegurarEntero(disponible, `El saldo ${moneda}`);
@@ -21,6 +21,7 @@ export function armarSaldos(respuesta: RespuestaSaldos, tasaUsdColt: number): Sa
     saldos: [...saldos, ...locales],
     totalEnUsd: usdc + coltACentavosUsd(cop, tasaUsdColt),
     tasaUsdColt,
+    origenTasa,
     actualizado: respuesta.actualizado,
   };
 }
@@ -37,6 +38,7 @@ export async function leerSaldosReales(
   simulado: Pick<McpBelo, "tasaUsdColt">,
 ): Promise<Saldos> {
   const respuesta = await real.saldos();
-  const tasa = await real.tasaUsdColt().catch(() => simulado.tasaUsdColt());
-  return armarSaldos(respuesta, tasa);
+  const tasaReal = await real.tasaUsdColt().catch(() => undefined); // sin saldo en USDC, Belo no cotiza (422)
+  if (tasaReal !== undefined) return armarSaldos(respuesta, tasaReal, "real");
+  return armarSaldos(respuesta, await simulado.tasaUsdColt(), "simulada");
 }

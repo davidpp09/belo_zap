@@ -1,6 +1,6 @@
 // Servicio que implementa el contrato con la UI. Corre en el navegador; persiste en localStorage.
 import escenarios from "@/data/escenarios.json";
-import type { ApiBeloZap, Centavos, Meta, ModoConexion, NuevaMeta, PatronesFlujo, PreviewPixMeta, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
+import type { ApiBeloZap, Centavos, Meta, ModoConexion, NuevaMeta, OrigenPrecio, PatronesFlujo, PreviewPixMeta, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
 import type { ConexionBeloReal } from "@/lib/mcp/belo/remoto";
 import { validarReglas } from "@/lib/dinero/reglas";
 import { type DepsGranja, procesarCobroRapido } from "@/lib/granja/orquestador";
@@ -160,9 +160,10 @@ export class ServicioBeloZap implements ApiBeloZap {
   colaFallos(): FalloEnCola[] { return structuredClone(this.estado.colaFallos); }
 
   private async proponer(cobroId: string): Promise<ResultadoCobro> {
-    await this.usarPrecioReal();
+    const origen = await this.usarPrecioReal();
     const r = await procesarCobroRapido(cobroId, this.deps()); // no espera a la IA
     if (r.tipo === "propuesta") {
+      r.propuesta.origenCotizacion = origen;
       this.estado.propuestas[r.propuesta.id] = r.propuesta;
       this.estado.trazas[r.propuesta.id] = r.traza;
       if (r.cotizacion) this.estado.cotizaciones[r.propuesta.id] = r.cotizacion;
@@ -176,10 +177,15 @@ export class ServicioBeloZap implements ApiBeloZap {
     return resultadoSinPropuesta(r, operacionId);
   }
 
-  /** En modo real, el cobro sigue simulado pero la cotización usa el precio real de Belo (preview de 1 USDC). */
-  private async usarPrecioReal(): Promise<void> {
+  /**
+   * En modo real, el cobro sigue simulado pero la cotización usa el precio real de Belo (preview de 1 USDC).
+   * Si Belo no cotiza (por ejemplo 422 "sin saldo"), sigue con el precio simulado y lo marca: nunca se cuelga.
+   */
+  private async usarPrecioReal(): Promise<OrigenPrecio> {
     const precio = await this.modo.leer((real) => real.tasaUsdColt().catch(() => undefined), async () => undefined);
-    if (precio) this.mcp.cambiarPrecioSimulado(precio);
+    if (!precio) return "simulada";
+    this.mcp.cambiarPrecioSimulado(precio);
+    return "real";
   }
 
   private aplicar(propuestaId: string, ej: Ejecucion, accion: string): void {

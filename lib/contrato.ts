@@ -51,11 +51,15 @@ export type Saldo =
   | { moneda: "COLt"; disponible: Colt }
   | { moneda: MonedaLocal; disponible: Centavos }; // centésimos de esa moneda
 
+/** De dónde salió un precio: "real" = cotización de Belo (modo conectado) · "simulada" = del simulador. */
+export type OrigenPrecio = "real" | "simulada";
+
 /** Saldos de la cuenta (pantalla 0 y saldo resultante de la pantalla 3). */
 export interface Saldos {
   saldos: Saldo[];
   totalEnUsd: Centavos;   // USDC + COLt a la tasa; las monedas locales no suman (no hay tasa). Lo calcula la lógica, nunca la UI
   tasaUsdColt: number;
+  origenTasa: OrigenPrecio; // en conectado, "simulada" si Belo no pudo cotizar (por ejemplo, sin saldo en USDC)
   actualizado: string;    // ISO 8601
 }
 
@@ -75,6 +79,7 @@ export interface PropuestaReparto {
   metaId?: string;                 // la meta a la que va reparto.meta (si hay meta activa)
   convertirEnColt: Colt;           // COLt que recibe, a la tasa de la cotización
   tasaUsdColt: number;             // COLt por USDC de la cotización (belo_preview_swap)
+  origenCotizacion: OrigenPrecio;  // "real" solo si Belo cotizó; si respondió "sin saldo" u otro error, "simulada"
   fugaEvitada: Centavos;           // compatibilidad: ningún texto lo muestra como costo de cambio
   faltaParaGastos: Centavos;       // 0 si el mes queda cubierto
   explicacion: string;             // texto simple, ya listo para mostrar

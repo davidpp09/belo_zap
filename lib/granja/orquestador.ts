@@ -89,6 +89,7 @@ export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promi
     cobro: h.cobro,
     reparto: { impuestos: reparto.impuestos, ahorro: reparto.ahorro, convertir: reparto.convertir, libre: reparto.libre, meta: 0 },
     convertirEnColt: cotizacion?.recibeColt ?? convertirEnColt(reparto.convertir, tasa),
+    origenCotizacion: "simulada" as const, // el servicio la marca "real" si el precio salió de Belo
     tasaUsdColt: tasa,
     fugaEvitada: reparto.fugaEvitada,
     faltaParaGastos: reparto.faltaParaGastos,
