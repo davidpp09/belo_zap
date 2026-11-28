@@ -14,8 +14,8 @@ export function ProgresoMeta({ meta }: { meta: Meta }) {
         <EstadoMetaChip estado={meta.estado} />
         <h1 className="break-words text-xl font-bold text-texto">{meta.nombre}</h1>
         <div className="flex flex-col gap-1">
-          <Monto moneda="USD" valor={meta.apartado} tamano="mediano" tono="menta" />
-          <p className="text-sm text-texto-suave">apartado de {formatearUsd(meta.monto)}</p>
+          <Monto moneda="USDC" valor={meta.apartado} tamano="mediano" tono="menta" />
+          <p className="text-sm text-texto-suave">apartados de tu meta de {formatearUsd(meta.monto)}</p>
         </div>
         <BarraAvance apartado={meta.apartado} monto={meta.monto} />
       </div>

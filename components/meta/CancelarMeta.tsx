@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Centavos } from "@/lib/contrato";
-import { formatearUsd } from "@/lib/dinero/formato";
+import { formatearMoneda } from "@/lib/dinero/formato";
 import { Boton } from "@/components/ui/Boton";
 
 interface Props {
@@ -24,7 +24,7 @@ export function CancelarMeta({ apartado, onCancelar, cancelando }: Props) {
     <div role="group" aria-label="Confirmar cancelación" className="flex flex-col gap-3 rounded-panel border border-borde p-4">
       <p className="text-sm text-texto">
         {apartado > 0
-          ? `Lo apartado (${formatearUsd(apartado)}) queda en tu saldo en USDC.`
+          ? `Lo apartado (${formatearMoneda(apartado, "USDC")}) queda en tu saldo.`
           : "Todavía no apartaste nada: no se mueve plata."}{" "}
         ¿La cancelamos?
       </p>

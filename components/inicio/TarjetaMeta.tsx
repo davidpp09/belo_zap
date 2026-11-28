@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Target } from "lucide-react";
 import type { Meta } from "@/lib/contrato";
-import { formatearUsd } from "@/lib/dinero/formato";
+import { formatearMoneda, formatearUsd } from "@/lib/dinero/formato";
 import { BarraAvance } from "@/components/meta/BarraAvance";
 import { BotonEnlace } from "@/components/ui/Boton";
 
@@ -39,7 +39,7 @@ export function TarjetaMeta({ meta }: { meta: Meta | null }) {
       </div>
       <BarraAvance apartado={meta.apartado} monto={meta.monto} />
       <p className="text-sm tabular-nums text-texto-suave">
-        {formatearUsd(meta.apartado)} de {formatearUsd(meta.monto)}
+        {formatearMoneda(meta.apartado, "USDC")} de {formatearUsd(meta.monto)}
       </p>
     </Link>
   );
