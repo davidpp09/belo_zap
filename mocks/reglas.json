@@ -1,0 +1,9 @@
+{
+  "umbralCobro": 50000,
+  "impuestosPct": 25,
+  "ahorroPct": 15,
+  "gastosFijosMes": 120000,
+  "escudoMaxDestinoNuevo": 40000,
+  "escudoUrgencia": true,
+  "spreadSimuladoPct": 1.5
+}

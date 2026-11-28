@@ -1,0 +1,12 @@
+# Notas privadas (contienen slides confidenciales de Belo)
+docs/conocimiento-hackathon.md
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Dependencias y build
+node_modules/
+.next/
+dist/

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Rechaza commits que mencionen a Claude o a Anthropic como coautor o generador.
+if grep -qiE '^(co-authored-by:.*(claude|anthropic|noreply@anthropic)|.*generated with .*claude)' "$1"; then
+  echo "Commit rechazado: quita las líneas de coautoría o generación de Claude." >&2
+  exit 1
+fi

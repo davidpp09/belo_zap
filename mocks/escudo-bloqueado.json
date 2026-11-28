@@ -1,0 +1,12 @@
+{
+  "id": "esc_001",
+  "estado": "bloqueada",
+  "pedido": { "textoOriginal": "Me llamó mi jefe, es urgente: cambiá ya 1.500 USDC y sacalos a esta cuenta nueva.", "monto": 150000, "moneda": "USDC", "destino": "Cuenta nueva ****8812", "destinoConHistorial": false },
+  "senales": [
+    { "tipo": "destino_sin_historial", "detalle": "Nunca le enviaste dinero a esta cuenta." },
+    { "tipo": "monto_sobre_limite", "detalle": "USD 1.500 supera tu límite de USD 400 para destinos nuevos." },
+    { "tipo": "urgencia", "detalle": "El pedido trae prisa (\"urgente\", \"ya\"): es la señal más común de estafa." }
+  ],
+  "explicacion": "Frené este envío porque rompe 2 de tus reglas y tiene una señal clásica de estafa. No se movió nada. Si no lo pediste tú, te recomiendo congelar tu tarjeta.",
+  "puedeCongelarTarjeta": true
+}

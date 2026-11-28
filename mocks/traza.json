@@ -1,0 +1,7 @@
+[
+  { "agente": "orquestador", "accion": "Recibe cobro mov_041 y arma el plan de reparto", "resultado": "ok" },
+  { "agente": "explorer", "accion": "Lee movimientos del mes: USD 0 convertidos para gastos", "resultado": "ok" },
+  { "agente": "shadow", "accion": "Recalcula el reparto contra la fuente: coincide", "resultado": "ok" },
+  { "agente": "juez", "accion": "Cumple las reglas: propone y pide aprobación", "resultado": "ok" },
+  { "agente": "persona", "accion": "Andrea aprueba", "resultado": "ok" }
+]

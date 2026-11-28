@@ -1,0 +1,98 @@
+// Contrato compartido entre la lógica (rama mcp-logica) y la UI (rama ui-ux).
+// Si algo aquí cambia, se acuerda entre los dos y se cambia primero en main.
+// Todos los montos van en CENTAVOS enteros (USD 1.200,00 = 120000).
+
+export type Centavos = number;
+export type Moneda = "USD" | "USDC" | "COP";
+
+/** Reglas que define la persona (pantalla 1). */
+export interface Reglas {
+  umbralCobro: Centavos;            // aplicar reparto desde este cobro
+  impuestosPct: number;             // 25 = 25 %
+  ahorroPct: number;                // 15 = 15 %
+  gastosFijosMes: Centavos;         // a cubrir en pesos
+  escudoMaxDestinoNuevo: Centavos;  // salida máxima a un destino sin historial
+  escudoUrgencia: boolean;          // revisión reforzada si el pedido trae urgencia
+  spreadSimuladoPct: number;        // 1.5 = 1,5 % (solo para calcular la fuga evitada)
+}
+
+export type EstadoOperacion =
+  | "creada"
+  | "pendiente"     // esperando que la persona apruebe
+  | "confirmada"
+  | "fallida"
+  | "cancelada"     // la persona rechazó
+  | "desconocida"   // error de conexión: se revalida, no se da por fallida
+  | "bloqueada";    // el escudo la frenó
+
+/** Un movimiento de la cuenta (imita account.activity). */
+export interface Movimiento {
+  id: string;
+  fecha: string;          // ISO 8601
+  tipo: "cobro" | "envio" | "conversion" | "pago_tarjeta";
+  monto: Centavos;
+  moneda: Moneda;
+  contraparte: string;    // "Cliente Studio NY", "Mamá", "Netflix"…
+  canal?: "deel" | "ach" | "belotag" | "tarjeta" | "transferencia";
+}
+
+/** Tarjeta de propuesta tras un cobro (pantalla 2). */
+export interface PropuestaReparto {
+  id: string;
+  llaveIdempotencia: string;
+  estado: EstadoOperacion;
+  cobro: Movimiento;
+  reparto: {
+    impuestos: Centavos;  // queda en USDC
+    ahorro: Centavos;     // queda en USDC
+    convertir: Centavos;  // USD → COP para gastos fijos
+    libre: Centavos;      // queda en USDC
+  };
+  convertirEnCop: number;          // pesos que recibe, a la tasa simulada
+  tasaUsdCop: number;              // tasa simulada usada
+  fugaEvitada: Centavos;           // lo que costaría convertir todo hoy
+  faltaParaGastos: Centavos;       // 0 si el mes queda cubierto
+  explicacion: string;             // texto simple, ya listo para mostrar
+  evidencia: string[];             // IDs de movimientos de donde salen los números
+}
+
+export type SenalRiesgo =
+  | "destino_sin_historial"
+  | "monto_sobre_limite"
+  | "urgencia"
+  | "cifra_no_coincide";
+
+/** Resultado del escudo ante un pedido de envío (pantalla 4). */
+export interface RevisionEscudo {
+  id: string;
+  estado: Extract<EstadoOperacion, "bloqueada" | "pendiente">;
+  pedido: {
+    textoOriginal: string;  // se muestra como dato, nunca se ejecuta como orden
+    monto: Centavos;
+    moneda: Moneda;
+    destino: string;
+    destinoConHistorial: boolean;
+  };
+  senales: { tipo: SenalRiesgo; detalle: string }[];
+  explicacion: string;
+  puedeCongelarTarjeta: boolean;
+}
+
+/** Paso de la traza de la granja (para mostrar "de dónde salió cada número"). */
+export interface PasoTraza {
+  agente: "orquestador" | "explorer" | "shadow" | "juez" | "persona";
+  accion: string;
+  resultado: "ok" | "riesgo" | "escalado" | "bloqueado";
+}
+
+/** Lo que la UI puede pedirle a la lógica. */
+export interface ApiBeloZap {
+  obtenerReglas(): Promise<Reglas>;
+  guardarReglas(r: Reglas): Promise<Reglas>;
+  simularCobro(montoUsd: Centavos): Promise<PropuestaReparto>;
+  aprobar(propuestaId: string, llaveIdempotencia: string): Promise<PropuestaReparto>;
+  rechazar(propuestaId: string): Promise<PropuestaReparto>;
+  revisarEnvio(texto: string): Promise<RevisionEscudo>;
+  congelarTarjeta(): Promise<{ congelada: boolean }>;
+  obtenerTraza(operacionId: string): Promise<PasoTraza[]>;
+}
