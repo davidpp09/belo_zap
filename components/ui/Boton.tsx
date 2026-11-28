@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variante = "primario" | "texto";
+type Variante = "primario" | "secundario" | "texto";
 
 const base =
   "inline-flex h-14 w-full items-center justify-center rounded-control " +
@@ -10,6 +10,7 @@ const base =
 
 const variantes: Record<Variante, string> = {
   primario: "bg-acento text-white hover:bg-acento/90",
+  secundario: "border border-menta/50 text-menta hover:bg-menta/10",
   texto: "text-texto hover:bg-superficie",
 };
 
