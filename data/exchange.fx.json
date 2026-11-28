@@ -1,0 +1,6 @@
+{
+  "par": "USD/COP",
+  "tasa": 4000,
+  "actualizado": "2026-11-27T23:59:00Z",
+  "_simulacion": { "nota": "Tasa simulada en pesos por dólar. convertirEnCop = USD × tasa, sin spread." }
+}

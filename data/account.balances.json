@@ -1,0 +1,17 @@
+{
+  "actualizado": "2026-11-27T23:59:00Z",
+  "saldos": [
+    {
+      "moneda": "USDC",
+      "disponible": 51404
+    },
+    {
+      "moneda": "COP",
+      "disponible": 412000
+    }
+  ],
+  "_simulacion": {
+    "saldoInicialUsdc": 60000,
+    "nota": "USDC en centavos; COP en pesos enteros. El saldo USDC = saldo inicial + cobros − salidas de account.activity."
+  }
+}

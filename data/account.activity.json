@@ -1,0 +1,361 @@
+{
+  "movimientos": [
+    {
+      "id": "mov_001",
+      "fecha": "2026-08-28T14:02:00Z",
+      "tipo": "cobro",
+      "monto": 300000,
+      "moneda": "USDC",
+      "contraparte": "Cliente Studio NY",
+      "canal": "deel"
+    },
+    {
+      "id": "mov_002",
+      "fecha": "2026-08-29T13:10:00Z",
+      "tipo": "conversion",
+      "monto": 270000,
+      "moneda": "USDC",
+      "contraparte": "Conversión a COP"
+    },
+    {
+      "id": "mov_003",
+      "fecha": "2026-09-01T15:00:00Z",
+      "tipo": "envio",
+      "monto": 30000,
+      "moneda": "USDC",
+      "contraparte": "Mamá (belotag $marthab)",
+      "canal": "belotag"
+    },
+    {
+      "id": "mov_004",
+      "fecha": "2026-09-03T09:12:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1549,
+      "moneda": "USDC",
+      "contraparte": "Netflix",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_005",
+      "fecha": "2026-09-05T09:30:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1500,
+      "moneda": "USDC",
+      "contraparte": "Figma",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_006",
+      "fecha": "2026-09-08T10:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1199,
+      "moneda": "USDC",
+      "contraparte": "Spotify",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_007",
+      "fecha": "2026-09-10T11:20:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 5999,
+      "moneda": "USDC",
+      "contraparte": "Adobe",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_008",
+      "fecha": "2026-09-12T12:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 2000,
+      "moneda": "USDC",
+      "contraparte": "ChatGPT",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_009",
+      "fecha": "2026-09-14T18:45:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 4250,
+      "moneda": "USDC",
+      "contraparte": "Amazon",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_010",
+      "fecha": "2026-09-15T09:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1000,
+      "moneda": "USDC",
+      "contraparte": "Notion",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_011",
+      "fecha": "2026-09-20T20:10:00Z",
+      "tipo": "envio",
+      "monto": 12000,
+      "moneda": "USDC",
+      "contraparte": "Juan (roomie)",
+      "canal": "transferencia"
+    },
+    {
+      "id": "mov_012",
+      "fecha": "2026-09-23T08:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 299,
+      "moneda": "USDC",
+      "contraparte": "Google One",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_013",
+      "fecha": "2026-09-28T14:05:00Z",
+      "tipo": "cobro",
+      "monto": 300000,
+      "moneda": "USDC",
+      "contraparte": "Cliente Studio NY",
+      "canal": "deel"
+    },
+    {
+      "id": "mov_014",
+      "fecha": "2026-09-29T13:00:00Z",
+      "tipo": "conversion",
+      "monto": 265000,
+      "moneda": "USDC",
+      "contraparte": "Conversión a COP"
+    },
+    {
+      "id": "mov_015",
+      "fecha": "2026-10-01T15:00:00Z",
+      "tipo": "envio",
+      "monto": 30000,
+      "moneda": "USDC",
+      "contraparte": "Mamá (belotag $marthab)",
+      "canal": "belotag"
+    },
+    {
+      "id": "mov_016",
+      "fecha": "2026-10-03T09:12:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1549,
+      "moneda": "USDC",
+      "contraparte": "Netflix",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_017",
+      "fecha": "2026-10-05T09:30:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1500,
+      "moneda": "USDC",
+      "contraparte": "Figma",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_018",
+      "fecha": "2026-10-08T10:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1199,
+      "moneda": "USDC",
+      "contraparte": "Spotify",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_019",
+      "fecha": "2026-10-10T11:20:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 5999,
+      "moneda": "USDC",
+      "contraparte": "Adobe",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_020",
+      "fecha": "2026-10-12T12:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 2000,
+      "moneda": "USDC",
+      "contraparte": "ChatGPT",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_021",
+      "fecha": "2026-10-15T09:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1000,
+      "moneda": "USDC",
+      "contraparte": "Notion",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_022",
+      "fecha": "2026-10-17T16:30:00Z",
+      "tipo": "cobro",
+      "monto": 40000,
+      "moneda": "USDC",
+      "contraparte": "Cliente Bodega Café",
+      "canal": "ach"
+    },
+    {
+      "id": "mov_023",
+      "fecha": "2026-10-22T19:05:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 3510,
+      "moneda": "USDC",
+      "contraparte": "Amazon",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_024",
+      "fecha": "2026-10-23T08:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 299,
+      "moneda": "USDC",
+      "contraparte": "Google One",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_025",
+      "fecha": "2026-10-25T17:40:00Z",
+      "tipo": "envio",
+      "monto": 8000,
+      "moneda": "USDC",
+      "contraparte": "Laura (hermana, belotag $laurap)",
+      "canal": "belotag"
+    },
+    {
+      "id": "mov_026",
+      "fecha": "2026-10-28T14:03:00Z",
+      "tipo": "cobro",
+      "monto": 300000,
+      "moneda": "USDC",
+      "contraparte": "Cliente Studio NY",
+      "canal": "deel"
+    },
+    {
+      "id": "mov_027",
+      "fecha": "2026-10-29T13:15:00Z",
+      "tipo": "conversion",
+      "monto": 275000,
+      "moneda": "USDC",
+      "contraparte": "Conversión a COP"
+    },
+    {
+      "id": "mov_028",
+      "fecha": "2026-11-01T15:00:00Z",
+      "tipo": "envio",
+      "monto": 30000,
+      "moneda": "USDC",
+      "contraparte": "Mamá (belotag $marthab)",
+      "canal": "belotag"
+    },
+    {
+      "id": "mov_029",
+      "fecha": "2026-11-03T09:12:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1549,
+      "moneda": "USDC",
+      "contraparte": "Netflix",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_030",
+      "fecha": "2026-11-05T09:30:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1500,
+      "moneda": "USDC",
+      "contraparte": "Figma",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_031",
+      "fecha": "2026-11-08T10:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1199,
+      "moneda": "USDC",
+      "contraparte": "Spotify",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_032",
+      "fecha": "2026-11-10T11:20:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 5999,
+      "moneda": "USDC",
+      "contraparte": "Adobe",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_033",
+      "fecha": "2026-11-12T12:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 2000,
+      "moneda": "USDC",
+      "contraparte": "ChatGPT",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_034",
+      "fecha": "2026-11-15T09:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1000,
+      "moneda": "USDC",
+      "contraparte": "Notion",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_035",
+      "fecha": "2026-11-18T21:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1899,
+      "moneda": "USDC",
+      "contraparte": "Udemy",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_036",
+      "fecha": "2026-11-20T20:10:00Z",
+      "tipo": "envio",
+      "monto": 12000,
+      "moneda": "USDC",
+      "contraparte": "Juan (roomie)",
+      "canal": "transferencia"
+    },
+    {
+      "id": "mov_037",
+      "fecha": "2026-11-22T16:30:00Z",
+      "tipo": "cobro",
+      "monto": 45000,
+      "moneda": "USDC",
+      "contraparte": "Cliente Bodega Café",
+      "canal": "ach"
+    },
+    {
+      "id": "mov_038",
+      "fecha": "2026-11-23T08:00:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 299,
+      "moneda": "USDC",
+      "contraparte": "Google One",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_039",
+      "fecha": "2026-11-25T10:10:00Z",
+      "tipo": "pago_tarjeta",
+      "monto": 1299,
+      "moneda": "USDC",
+      "contraparte": "Canva",
+      "canal": "tarjeta"
+    },
+    {
+      "id": "mov_040",
+      "fecha": "2026-11-26T18:00:00Z",
+      "tipo": "envio",
+      "monto": 10000,
+      "moneda": "USDC",
+      "contraparte": "Mamá (belotag $marthab)",
+      "canal": "belotag"
+    }
+  ]
+}
