@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PropuestaReparto, ResultadoCobro } from "@/lib/contrato";
 import { almacenMemoria, type Almacen } from "@/lib/persistencia/almacen";
 import { ultimosMovimientos } from "./movimientos";
+import { aprobarHastaConfirmar } from "./ayudas-prueba";
 import { ServicioBeloZap } from "./servicio";
 
 function crear(almacen: Almacen = almacenMemoria()) {
@@ -31,11 +32,11 @@ describe("obtenerMovimientos: últimos movimientos para el inicio", () => {
     }
   });
 
-  it("incluye el cobro de la demo y, tras aprobar, la conversión", async () => {
+  it("incluye el cobro de la demo y, cuando Belo la liquida, la conversión", async () => {
     const svc = crear();
     const p = await propuestaDe(svc.simularCobro(300000));
     expect((await svc.obtenerMovimientos(1))[0]).toMatchObject({ id: "mov_041", tipo: "cobro", monto: 300000 });
-    await svc.aprobar(p.id, p.llaveIdempotencia);
+    await aprobarHastaConfirmar(svc, p); // la conversión aparece cuando Belo la liquida
     const [conversion, cobro] = await svc.obtenerMovimientos(2);
     expect(conversion).toMatchObject({ tipo: "conversion", monto: 120000 });
     expect(cobro.id).toBe("mov_041");

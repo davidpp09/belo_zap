@@ -29,7 +29,7 @@ describe("escudo con IA: la misma estafa queda bloqueada siempre", () => {
       expect(revision.estado).toBe("bloqueada");
       expect(revision.pedido.monto).toBe(150000);
       expect(revision.senales).toHaveLength(3);
-      expect(d.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+      expect(d.mcp.llamadas).not.toContain("belo_confirm_swap");
     });
   }
 
@@ -67,7 +67,7 @@ describe("redacción con IA validada por el Shadow", () => {
   });
 
   it("si la IA inventa una cifra, usa la plantilla y la traza lo marca", async () => {
-    const d = deps(iaFalsa(new Error("no aplica"), "Convertimos USD 2.000 a pesos."));
+    const d = deps(iaFalsa(new Error("no aplica"), "Convertimos USD 2.000 a COLt."));
     const cobro = d.mcp.simularCobroEntrante(300000, "Cliente Studio NY", "deel");
     const r = await procesarCobro(cobro.id, d);
     if (r.tipo !== "propuesta") throw new Error(r.tipo);

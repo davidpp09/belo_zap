@@ -35,8 +35,8 @@ const describir = (l: LecturaFinal) => `${l.monto === null ? "sin monto legible"
 
 /** Decisión inmediata, sin IA: es la que ve la persona en la alerta. */
 export async function revisarEnvioRapido(texto: string, d: DepsGranja): Promise<RevisionConTraza> {
-  const movs = await d.mcp.accountActivity();
-  const contactos = contactosConHistorial(movs);
+  const [movs, agenda] = await Promise.all([d.mcp.movimientos(), d.mcp.contactos()]); // historial y contactos reales
+  const contactos = contactosConHistorial(movs, agenda);
   const e = evaluar(combinarLecturas(texto, interpretarPedido(texto, contactos), null, contactos), movs, d);
   const traza: PasoTraza[] = [
     { agente: "orquestador", accion: "Recibe un pedido de envío; el texto se trata como dato", resultado: "ok" },
@@ -70,8 +70,8 @@ export async function revisarEnvioRapido(texto: string, d: DepsGranja): Promise<
 export async function completarRevisionConIa(previa: RevisionConTraza, d: DepsGranja): Promise<RevisionConTraza> {
   if (!d.ia) return previa;
   const texto = previa.revision.pedido.textoOriginal;
-  const movs = await d.mcp.accountActivity();
-  const contactos = contactosConHistorial(movs);
+  const [movs, agenda] = await Promise.all([d.mcp.movimientos(), d.mcp.contactos()]); // historial y contactos reales
+  const contactos = contactosConHistorial(movs, agenda);
   const parser = interpretarPedido(texto, contactos);
   const { lectura, proveedor } = await interpretarConRespaldo(texto, contactos, d.ia);
   const conIa = evaluar(combinarLecturas(texto, parser, lectura, contactos), movs, d);

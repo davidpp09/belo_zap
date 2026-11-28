@@ -1,7 +1,7 @@
 // Orquestador: recibe el evento, arma el plan y pasa por Explorer → Shadow → Juez.
 // La IA (opcional) solo interpreta y redacta; los números y las decisiones salen del código.
 import type { Movimiento, PasoTraza, PropuestaReparto, Reglas } from "@/lib/contrato";
-import { convertirEnCop } from "@/lib/dinero/conversion";
+import { convertirEnColt } from "@/lib/dinero/conversion";
 import { formatearUsd as usd } from "@/lib/dinero/formato";
 import { calcularReparto } from "@/lib/dinero/reparto";
 import type { Senal } from "@/lib/escudo/senales";
@@ -61,10 +61,10 @@ export async function completarPropuestaConIa(previa: PropuestaConTraza, d: Deps
 export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promise<ResultadoGranja> {
   const traza: PasoTraza[] = [{ agente: "orquestador", accion: `Recibe el cobro ${cobroId} y arma el plan de reparto`, resultado: "ok" }];
 
-  const h = (d.explorar ?? explorarCobro)(cobroId, await d.mcp.accountActivity());
+  const h = (d.explorar ?? explorarCobro)(cobroId, await d.mcp.movimientos());
   traza.push({ agente: "explorer", accion: `Lee ${h.cobro.id}: ${usd(h.cobro.monto)}; ${usd(h.cubiertoMes)} ya convertidos este mes`, resultado: "ok" });
 
-  const v = verificarCobro(h, await d.mcp.accountActivity());
+  const v = verificarCobro(h, await d.mcp.movimientos());
   traza.push({ agente: "shadow", accion: v.ok ? "Recalcula contra la fuente: coincide" : v.senales.map((s) => s.detalle).join(" "), resultado: v.ok ? "ok" : "riesgo" });
 
   const reparto = calcularReparto(h.cobro.monto, h.cubiertoMes, d.reglas);
@@ -79,15 +79,15 @@ export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promi
     return { tipo: "aviso", cobro: h.cobro, explicacion: t.explicarBajoUmbral(h.cobro.monto, d.reglas.umbralCobro), traza };
   }
 
-  const { tasa } = await d.mcp.exchangeFx("USD/COP");
+  const tasa = await d.mcp.tasaUsdColt(); // cotización de belo_preview_swap (USDC/COLt)
   const base = {
     id: d.nuevoId("prop"),
     llaveIdempotencia: d.nuevaLlave(),
     estado: "creada" as const,
     cobro: h.cobro,
     reparto: { impuestos: reparto.impuestos, ahorro: reparto.ahorro, convertir: reparto.convertir, libre: reparto.libre },
-    convertirEnCop: convertirEnCop(reparto.convertir, tasa),
-    tasaUsdCop: tasa,
+    convertirEnColt: convertirEnColt(reparto.convertir, tasa),
+    tasaUsdColt: tasa,
     fugaEvitada: reparto.fugaEvitada,
     faltaParaGastos: reparto.faltaParaGastos,
     evidencia: h.evidencia,

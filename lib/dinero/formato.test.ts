@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatearCop, formatearUsd } from "./formato";
+import { formatearColt, formatearUsd } from "./formato";
 
 describe("formatearUsd: centavos → texto en estilo es-CO", () => {
   it("omite los centavos cuando son ,00", () => {
@@ -19,9 +19,9 @@ describe("formatearUsd: centavos → texto en estilo es-CO", () => {
   });
 });
 
-describe("formatearCop: pesos enteros", () => {
+describe("formatearColt: pesos enteros", () => {
   it("usa punto de miles", () => {
-    expect(formatearCop(4_800_000)).toBe("COP 4.800.000");
-    expect(formatearCop(120)).toBe("COP 120");
+    expect(formatearColt(4_800_000)).toBe("COLt 4.800.000");
+    expect(formatearColt(120)).toBe("COLt 120");
   });
 });

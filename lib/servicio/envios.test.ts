@@ -4,13 +4,14 @@ import escenarios from "@/data/escenarios.json";
 import reglasDefault from "@/data/reglas.default.json";
 import type { InterpretacionIa, ProveedorIa } from "@/lib/ia/tipos";
 import { almacenMemoria, type Almacen } from "@/lib/persistencia/almacen";
+import { aprobarEnvioHastaConfirmar } from "./ayudas-prueba";
 import { ServicioBeloZap } from "./servicio";
 
 const MAMA = "Mamá (belotag $marthab)";
 let n = 0;
 const crear = (almacen: Almacen = almacenMemoria(), ia?: ProveedorIa) =>
   new ServicioBeloZap({ almacen, dormir: async () => {}, nuevaLlave: () => `idem_env_${++n}`, ia });
-const envios = (s: ServicioBeloZap) => s.mcp.llamadas.filter((l) => l === "transfer.send").length;
+const envios = (s: ServicioBeloZap) => s.mcp.llamadas.filter((l) => l === "belo_confirm_transfer").length;
 const usdc = async (s: ServicioBeloZap) => (await s.obtenerSaldos()).saldos.find((x) => x.moneda === "USDC")?.disponible;
 
 describe("aprobarEnvio", () => {
@@ -19,14 +20,16 @@ describe("aprobarEnvio", () => {
     const r = await s.revisarEnvio(escenarios.pedidoLegitimo.texto);
     expect(r.estado).toBe("pendiente");
     expect(r.llaveIdempotencia).toBeTruthy();
-    const ok = await s.aprobarEnvio(r.id, r.llaveIdempotencia);
+    const ok = await aprobarEnvioHastaConfirmar(s, r);
     expect(ok.estado).toBe("confirmada");
     expect(ok.explicacion).toContain("USD 300");
-    expect((await s.obtenerMovimientos(1))[0]).toMatchObject({ tipo: "envio", monto: 30000, contraparte: MAMA });
+    const [mov] = await s.obtenerMovimientos(1);
+    expect(mov).toMatchObject({ tipo: "envio", monto: 30000, contraparte: MAMA });
     expect(await usdc(s)).toBe(51404 - 30000);
-    const traza = await s.obtenerTraza(r.id);
-    expect(traza.at(-1)).toMatchObject({ agente: "persona", resultado: "ok" });
-    expect(traza.at(-1)?.accion).toMatch(/mov_041/);
+    const traza = (await s.obtenerTraza(r.id)).map((t) => `${t.agente}: ${t.accion}`).join(" | ");
+    expect(traza).toMatch(/persona: Andrea aprueba el envío en Belo Zap/);
+    expect(traza).toMatch(/persona: Andrea aprueba en Belo con el código del correo/);
+    expect(traza).toContain(mov.id); // la transacción de Belo queda como evidencia
   });
 
   it("es idempotente: dos veces (o dos clics a la vez) con la misma llave, un solo envío", async () => {
@@ -43,7 +46,7 @@ describe("aprobarEnvio", () => {
     const almacen = almacenMemoria();
     const s1 = crear(almacen);
     const r = await s1.revisarEnvio(escenarios.pedidoLegitimo.texto);
-    await s1.aprobarEnvio(r.id, r.llaveIdempotencia);
+    await aprobarEnvioHastaConfirmar(s1, r);
     const s2 = crear(almacen);
     expect((await s2.aprobarEnvio(r.id, r.llaveIdempotencia)).estado).toBe("confirmada");
     expect(envios(s2)).toBe(0);
@@ -56,7 +59,7 @@ describe("aprobarEnvio", () => {
     expect(r.estado).toBe("bloqueada");
     await expect(s.aprobarEnvio(r.id, r.llaveIdempotencia)).rejects.toThrow(/bloquead/i);
     expect(envios(s)).toBe(0);
-    expect(s.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+    expect(s.mcp.llamadas).not.toContain("belo_confirm_swap");
     expect(await usdc(s)).toBe(51404);
   });
 

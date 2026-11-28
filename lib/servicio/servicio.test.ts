@@ -3,6 +3,7 @@ import reglasDefault from "@/data/reglas.default.json";
 import escenarios from "@/data/escenarios.json";
 import { almacenMemoria, type Almacen } from "@/lib/persistencia/almacen";
 import type { PropuestaReparto, ResultadoCobro } from "@/lib/contrato";
+import { aprobarHastaConfirmar } from "./ayudas-prueba";
 import { ServicioBeloZap } from "./servicio";
 
 function crear(almacen: Almacen = almacenMemoria()) {
@@ -14,18 +15,19 @@ async function propuestaDe(r: Promise<ResultadoCobro>): Promise<PropuestaReparto
   if (x.tipo !== "propuesta") throw new Error(`se esperaba propuesta, llegó ${x.tipo}`);
   return x.propuesta;
 }
-const rampCalls =(s: ServicioBeloZap) => s.mcp.llamadas.filter((l) => l === "ramp.fiat_crypto").length;
+const rampCalls =(s: ServicioBeloZap) => s.mcp.llamadas.filter((l) => l === "belo_confirm_swap").length;
 
 describe("ServicioBeloZap: flujo de la demo", () => {
-  it("cobro → propuesta pendiente → aprobar → confirmada con traza", async () => {
+  it("cobro → propuesta pendiente → aprobar → link de Belo → confirmada con traza", async () => {
     const s = crear();
     const p = await propuestaDe(s.simularCobro(300000));
     expect(p.estado).toBe("pendiente");
-    const c = await s.aprobar(p.id, p.llaveIdempotencia);
+    const c = await aprobarHastaConfirmar(s, p);
     expect(c.estado).toBe("confirmada");
-    expect(c.explicacion).toContain("COP 4.800.000");
+    expect(c.explicacion).toContain("COLt 4.800.000");
     const traza = await s.obtenerTraza(p.id);
-    expect(traza.map((t) => t.agente)).toEqual(["orquestador", "explorer", "shadow", "juez", "persona"]);
+    // reglas → persona aprueba en Belo Zap → persona aprueba en Belo con el código → Belo confirma
+    expect(traza.map((t) => t.agente)).toEqual(["orquestador", "explorer", "shadow", "juez", "persona", "persona", "explorer"]);
   });
 
   it("caso 7: aprobar dos veces con la misma llave ejecuta una sola vez", async () => {
@@ -41,7 +43,7 @@ describe("ServicioBeloZap: flujo de la demo", () => {
     const s = crear();
     const p = await propuestaDe(s.simularCobro(300000));
     const [a, b] = await Promise.all([s.aprobar(p.id, p.llaveIdempotencia), s.aprobar(p.id, p.llaveIdempotencia)]);
-    expect(a.estado).toBe("confirmada");
+    expect(a.estado).toBe("esperando_aprobacion");
     expect(b).toEqual(a);
     expect(rampCalls(s)).toBe(1);
   });
@@ -53,7 +55,7 @@ describe("ServicioBeloZap: flujo de la demo", () => {
     await s1.aprobar(p.id, p.llaveIdempotencia);
     const s2 = crear(almacen);
     const otra = await s2.aprobar(p.id, p.llaveIdempotencia);
-    expect(otra.estado).toBe("confirmada");
+    expect(otra.estado).toBe("esperando_aprobacion");
     expect(rampCalls(s2)).toBe(0);
   });
 
@@ -67,7 +69,7 @@ describe("ServicioBeloZap: flujo de la demo", () => {
   it("un segundo cobro del mes ya ve lo convertido (caso 3 integrado)", async () => {
     const s = crear();
     const p = await propuestaDe(s.simularCobro(300000));
-    await s.aprobar(p.id, p.llaveIdempotencia);
+    await aprobarHastaConfirmar(s, p); // la conversión cuenta recién cuando Belo la liquida
     const p2 = await propuestaDe(s.simularCobro(300000));
     expect(p2.reparto.convertir).toBe(0);
     expect(p2.reparto.libre).toBe(180000);
@@ -132,23 +134,27 @@ describe("ServicioBeloZap: fallas de conexión", () => {
     expect(s.colaFallos()).toHaveLength(1);
   });
 
-  it("revalidar una desconocida la confirma sin convertir dos veces", async () => {
+  it("revalidar una desconocida reconfirma la misma transacción en Belo, sin pedir otra conversión", async () => {
     const s = crear();
     const p = await propuestaDe(s.simularCobro(300000));
     s.mcp.inyectarFallas(["despues", "antes", "antes", "antes", "antes"]);
-    await s.aprobar(p.id, p.llaveIdempotencia);
+    expect((await s.aprobar(p.id, p.llaveIdempotencia)).estado).toBe("desconocida");
     const r = await s.revalidar(p.id);
-    expect(r.estado).toBe("confirmada");
-    const conversiones = (await s.mcp.accountActivity()).filter((m) => m.tipo === "conversion");
+    expect(r.estado).toBe("esperando_aprobacion");
+    await s.aprobarConCodigo(p.id, r.aprobacionBelo!.codigoDemo!);
+    const fin = await s.consultarOperacion(p.id);
+    expect(fin.tipo === "propuesta" && fin.propuesta.estado).toBe("confirmada");
+    const conversiones = (await s.mcp.movimientos()).filter((m) => m.tipo === "conversion");
     expect(conversiones).toHaveLength(4); // 3 históricas + 1
     expect(s.colaFallos()).toHaveLength(0);
   });
 
-  it("un corte momentáneo se reintenta y confirma", async () => {
+  it("un corte momentáneo se reintenta y la conversión queda pedida en Belo", async () => {
     const s = crear();
     const p = await propuestaDe(s.simularCobro(300000));
     s.mcp.inyectarFallas(["antes", "antes"]);
-    expect((await s.aprobar(p.id, p.llaveIdempotencia)).estado).toBe("confirmada");
+    expect((await s.aprobar(p.id, p.llaveIdempotencia)).estado).toBe("esperando_aprobacion");
+    expect(rampCalls(s)).toBe(3);
   });
 });
 

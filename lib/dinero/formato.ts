@@ -14,8 +14,8 @@ export function formatearUsd(centavos: Centavos): string {
   return `USD ${separarMiles(enteros)}${decimales}`;
 }
 
-/** 4800000 → "COP 4.800.000" (pesos enteros). */
-export function formatearCop(pesos: number): string {
+/** 4800000 → "COLt 4.800.000" (pesos enteros). */
+export function formatearColt(pesos: number): string {
   asegurarEntero(pesos, "El monto en pesos");
-  return `COP ${separarMiles(pesos)}`;
+  return `COLt ${separarMiles(pesos)}`;
 }

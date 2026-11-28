@@ -1,5 +1,6 @@
 // Explorer: lee movimientos y devuelve hallazgos con evidencia (IDs). No decide nada.
 import type { Centavos, Movimiento } from "@/lib/contrato";
+import type { ContactoBelo } from "@/lib/mcp/tipos";
 
 export interface HallazgoCobro {
   cobro: Movimiento;
@@ -26,8 +27,14 @@ export function explorarCobro(cobroId: string, movimientos: Movimiento[]): Halla
   };
 }
 
-export function contactosConHistorial(movimientos: Movimiento[]): string[] {
-  return [...new Set(movimientos.filter((m) => m.tipo === "envio").map((m) => m.contraparte))];
+/**
+ * Destinos conocidos. Con la agenda real (belo_list_contacts): el contacto tiene que estar ahí Y tener envíos
+ * previos en belo_list_transactions. Sin agenda: cualquier destino al que ya se le envió.
+ */
+export function contactosConHistorial(movimientos: Movimiento[], agenda?: Pick<ContactoBelo, "destino">[]): string[] {
+  const conEnvios = new Set(movimientos.filter((m) => m.tipo === "envio").map((m) => m.contraparte));
+  if (!agenda) return [...conEnvios];
+  return agenda.map((c) => c.destino).filter((d) => conEnvios.has(d));
 }
 
 export function explorarDestino(destino: string, movimientos: Movimiento[]): HallazgoDestino {

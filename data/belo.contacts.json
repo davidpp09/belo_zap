@@ -1,0 +1,23 @@
+{
+  "_simulacion": { "nota": "Imita belo_list_contacts del MCP real. Contactos ficticios de Andrea." },
+  "contacts": [
+    {
+      "id": "ct_001",
+      "name": "Mamá",
+      "favorite": true,
+      "addresses": [{ "addressType": "BELOTAG", "address": "marthab", "currency": "USDC" }]
+    },
+    {
+      "id": "ct_002",
+      "name": "Laura",
+      "favorite": false,
+      "addresses": [{ "addressType": "BELOTAG", "address": "laurap", "currency": "USDC" }]
+    },
+    {
+      "id": "ct_003",
+      "name": "Juan (roomie)",
+      "favorite": false,
+      "addresses": [{ "addressType": "EMAIL", "address": "juan.roomie@correo.test", "currency": "USDC" }]
+    }
+  ]
+}

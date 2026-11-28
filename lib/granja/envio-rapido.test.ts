@@ -36,7 +36,7 @@ describe("revisarEnvioRapido: la alerta no espera a la IA", () => {
     expect(ia.interpretarPedido).not.toHaveBeenCalled();
     expect(ia.redactarExplicacion).not.toHaveBeenCalled();
     expect(traza.find((p) => p.agente === "juez")?.accion).toMatch(/La IA no decide/);
-    expect(d.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+    expect(d.mcp.llamadas).not.toContain("belo_confirm_swap");
   });
 });
 

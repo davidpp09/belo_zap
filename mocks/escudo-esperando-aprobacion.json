@@ -1,0 +1,21 @@
+{
+  "id": "esc_002",
+  "llaveIdempotencia": "idem_esc_002",
+  "estado": "esperando_aprobacion",
+  "pedido": {
+    "textoOriginal": "Mandale 300 a mi mamá",
+    "monto": 30000,
+    "moneda": "USDC",
+    "destino": "Mamá (belotag $marthab)",
+    "destinoConHistorial": true
+  },
+  "senales": [],
+  "explicacion": "Listo, lo pedí en Belo. Para terminar, abrí el link de aprobación de Belo y confirmá con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.",
+  "puedeCongelarTarjeta": false,
+  "aprobacionBelo": {
+    "transaccionId": "tx_003",
+    "link": "https://aprobar.belo-zap.test/tx_003",
+    "venceEn": "2026-11-28T14:25:00.000Z",
+    "codigoDemo": "715204"
+  }
+}

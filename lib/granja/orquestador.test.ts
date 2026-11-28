@@ -19,13 +19,13 @@ describe("procesarCobro", () => {
     const p = r.propuesta;
     expect(p.estado).toBe("pendiente");
     expect(p.reparto).toEqual({ impuestos: 75000, ahorro: 45000, convertir: 120000, libre: 60000 });
-    expect(p).toMatchObject({ convertirEnCop: 4_800_000, tasaUsdCop: 4000, fugaEvitada: 2700, faltaParaGastos: 0 });
+    expect(p).toMatchObject({ convertirEnColt: 4_800_000, tasaUsdColt: 4000, fugaEvitada: 2700, faltaParaGastos: 0 });
     expect(p.evidencia).toContain("mov_041");
     expect(p.llaveIdempotencia).toBeTruthy();
     expect(p.explicacion).toContain("USD 1.200");
     expect(p.explicacion).toContain("USD 27");
     expect(r.traza.map((t) => t.agente)).toEqual(["orquestador", "explorer", "shadow", "juez"]);
-    expect(d.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+    expect(d.mcp.llamadas).not.toContain("belo_confirm_swap");
   });
 
   it("caso 5: bajo el umbral solo informa", async () => {
@@ -50,7 +50,7 @@ describe("procesarCobro", () => {
       expect(r.traza.find((t) => t.agente === "shadow")?.resultado).toBe("riesgo");
       expect(r.traza.find((t) => t.agente === "juez")?.resultado).toBe("escalado");
     }
-    expect(d.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+    expect(d.mcp.llamadas).not.toContain("belo_confirm_swap");
   });
 });
 
@@ -64,7 +64,7 @@ describe("procesarEnvio (escudo)", () => {
     expect(revision.pedido).toMatchObject({ monto: 150000, destinoConHistorial: false, textoOriginal: escenarios.pedidoEstafa.texto });
     expect(revision.explicacion).toContain("2 de tus reglas");
     expect(traza.find((t) => t.agente === "juez")?.resultado).toBe("bloqueado");
-    expect(d.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+    expect(d.mcp.llamadas).not.toContain("belo_confirm_swap");
   });
 
   it("caso 9: USD 300 a mamá pasa a pendiente sin alertas", async () => {
@@ -74,7 +74,7 @@ describe("procesarEnvio (escudo)", () => {
     expect(revision.senales).toEqual([]);
     expect(revision.puedeCongelarTarjeta).toBe(false);
     expect(revision.pedido.destinoConHistorial).toBe(true);
-    expect(d.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+    expect(d.mcp.llamadas).not.toContain("belo_confirm_swap");
   });
 
   it("urgencia a mamá: pendiente, con aviso", async () => {
