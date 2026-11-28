@@ -105,3 +105,19 @@ describe("AdaptadorBelo: errores del MCP", () => {
     await expect(sinHistoria.tasaUsdColt()).rejects.toMatchObject({ message: "No te alcanza el saldo para esta operación" });
   });
 });
+
+describe("AdaptadorBelo: respuesta observada del preview (forma exacta del real)", () => {
+  const respuestaReal = {
+    id: "3f1c2a9e-8b7d-4c6e-9f10-2a3b4c5d6e7f", status: "pending", pairCode: "USDC/COLt", type: "SELL",
+    price: "3987.554999999999999999", baseAmount: "4785065.999999", quoteAmount: "1200.00", expiresAt: "2026-11-28T15:00:30.000Z",
+  };
+  const clienteFalso = { belo_preview_swap: async () => respuestaReal } as unknown as ConstructorParameters<typeof AdaptadorBelo>[0];
+
+  it("acepta price y baseAmount con muchos decimales, sin fee: tasa con 2 decimales y COLt enteros", async () => {
+    const a = new AdaptadorBelo(clienteFalso);
+    expect(await a.pedirConversion(120000)).toEqual({
+      transaccionId: respuestaReal.id, venceEn: respuestaReal.expiresAt, tasa: 3987.55, recibeColt: 4_785_066,
+    });
+    expect(await a.tasaUsdColt()).toBe(3987.55);
+  });
+});
