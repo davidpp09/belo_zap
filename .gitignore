@@ -10,3 +10,6 @@ docs/conocimiento-hackathon.md
 node_modules/
 .next/
 dist/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
