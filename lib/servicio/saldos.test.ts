@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PropuestaReparto, ResultadoCobro, Saldos } from "@/lib/contrato";
 import { almacenMemoria, type Almacen } from "@/lib/persistencia/almacen";
 import { aprobarHastaConfirmar } from "./ayudas-prueba";
+import { armarSaldos } from "./saldos";
 import { ServicioBeloZap } from "./servicio";
 
 function crear(almacen: Almacen = almacenMemoria()) {
@@ -76,5 +77,16 @@ describe("obtenerSaldos", () => {
     const s = await svc.obtenerSaldos();
     (s.saldos[0] as { disponible: number }).disponible = 0;
     expect(saldo(await svc.obtenerSaldos(), "USDC")).toBe(51404);
+  });
+});
+
+describe("armarSaldos con monedas locales", () => {
+  it("deja MEXt en la lista, después de USDC y COLt, y no lo suma al total en USD (no hay tasa)", () => {
+    const s = armarSaldos(
+      { saldos: [{ moneda: "MEXt", disponible: 10000 }, { moneda: "USDC", disponible: 500 }], actualizado: "2026-11-28T15:00:00Z" },
+      4000,
+    );
+    expect(s.saldos).toEqual([{ moneda: "USDC", disponible: 500 }, { moneda: "COLt", disponible: 0 }, { moneda: "MEXt", disponible: 10000 }]);
+    expect(s.totalEnUsd).toBe(500);
   });
 });

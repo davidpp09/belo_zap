@@ -1,9 +1,10 @@
 // Adaptador: traduce las herramientas del MCP de Belo (texto, tipos de Belo) al dominio de Belo Zap.
 // Para pasar al MCP real basta con darle un cliente real que implemente ClienteBelo.
-import type { Centavos, Movimiento } from "@/lib/contrato";
+import type { Centavos, MonedaLocal, Movimiento } from "@/lib/contrato";
 import { centesimosATexto, precioATasa, textoACentesimos, textoAColt } from "./belo/decimales";
 import type { ClienteBelo, ContactoApi, ExtrasSimulados, TransaccionBelo } from "./belo/tipos";
 import { ErrorNegocioBelo, traducirErrorBelo } from "./errores";
+import { esMonedaLocal, monedaDe, montoEnUnidad } from "./monedas";
 import type { ContactoBelo, CotizacionConversion, CotizacionEnvio, EstadoBelo, McpBelo, RespuestaSaldos } from "./tipos";
 
 type Cliente = ClienteBelo & Partial<ExtrasSimulados>;
@@ -33,8 +34,11 @@ function destinoDe(c: ContactoApi): string {
   return tag ? `${c.name} (belotag $${tag.address})` : c.name;
 }
 
-function aMovimiento(tx: TransaccionBelo, contactos: ContactoApi[]): Movimiento {
-  const base = { id: tx.id, fecha: tx.createdAt, monto: textoACentesimos(tx.amount), moneda: "USDC" as const };
+/** Con la moneda real de Belo (MEXt incluido). Si la demo no la sabe mostrar (BTC…), el movimiento no se lista. */
+function aMovimiento(tx: TransaccionBelo, contactos: ContactoApi[]): Movimiento | null {
+  const moneda = monedaDe(tx.currency);
+  if (!moneda) return null;
+  const base = { id: tx.id, fecha: tx.createdAt, monto: montoEnUnidad(moneda, tx.amount), moneda };
   switch (tx.type) {
     case "deposit":
       return { ...base, tipo: "cobro", contraparte: tx.metadata.counterparty ?? "Depósito", canal: (tx.metadata.rail || undefined) as Movimiento["canal"] };
@@ -69,6 +73,7 @@ export class AdaptadorBelo implements McpBelo {
       if (lote.length === 0 || (typeof total === "number" && page >= total)) break;
     }
     return txs.filter((t) => t.status === "success").map((t) => aMovimiento(t, contacts))
+      .filter((m): m is Movimiento => m !== null)
       .sort((a, b) => (a.fecha === b.fecha ? a.id.localeCompare(b.id) : a.fecha.localeCompare(b.fecha)))
       .map((m) => (m.canal === undefined ? (({ canal: _c, ...resto }) => resto)(m) : m));
   }
@@ -76,8 +81,16 @@ export class AdaptadorBelo implements McpBelo {
   async saldos(): Promise<RespuestaSaldos> {
     const r = await this.api.belo_get_balances(); // yield y earned se ignoran a propósito (CNV)
     const monto = (moneda: string) => r.balances.find((b) => b.currency === moneda)?.amount ?? "0";
+    // Las monedas locales (MEXt…) van con su moneda real y solo si tienen saldo.
+    const locales = r.balances
+      .filter((b) => esMonedaLocal(b.currency) && textoACentesimos(b.amount) > 0)
+      .map((b) => ({ moneda: b.currency as MonedaLocal, disponible: textoACentesimos(b.amount) }));
     return {
-      saldos: [{ moneda: "USDC", disponible: textoACentesimos(monto("USDC")) }, { moneda: "COLt", disponible: textoAColt(monto("COLt")) }],
+      saldos: [
+        { moneda: "USDC", disponible: textoACentesimos(monto("USDC")) },
+        { moneda: "COLt", disponible: textoAColt(monto("COLt")) },
+        ...locales,
+      ],
       actualizado: r.updatedAt,
     };
   }

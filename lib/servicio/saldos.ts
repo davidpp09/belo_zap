@@ -14,8 +14,11 @@ export function armarSaldos(respuesta: RespuestaSaldos, tasaUsdColt: number): Sa
   });
   const usdc = saldos[0].disponible;
   const cop = saldos[1].disponible;
+  // Monedas locales (MEXt…): se muestran con su moneda real y no suman al total en USD, porque no hay tasa.
+  const locales = respuesta.saldos.filter((s) => !ORDEN.includes(s.moneda));
+  locales.forEach((s) => asegurarEntero(s.disponible, `El saldo ${s.moneda}`));
   return {
-    saldos,
+    saldos: [...saldos, ...locales],
     totalEnUsd: usdc + coltACentavosUsd(cop, tasaUsdColt),
     tasaUsdColt,
     actualizado: respuesta.actualizado,

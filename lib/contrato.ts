@@ -1,10 +1,13 @@
 // Contrato compartido entre la lógica (rama mcp-logica) y la UI (rama ui-ux).
 // Si algo aquí cambia, se acuerda entre los dos y se cambia primero en main.
 // Montos en USD/USDC: CENTAVOS enteros (USD 1.200,00 = 120000). En COLt: unidades enteras.
+// En las otras monedas locales (MEXt, ARGt…): centésimos enteros (MEXt 100,00 = 10000).
 // Imita el MCP real de Belo (docs/mcp-real.md): la conversión es USDC → COLt.
 
 export type Centavos = number;
-export type Moneda = "USD" | "USDC" | "COLt";
+/** Stablecoins de Belo con 2 decimales que la cuenta real puede traer (además de USDC y COLt). */
+export type MonedaLocal = "MEXt" | "ARGt" | "BRAt" | "CHLt" | "BOLt" | "PERt" | "USDT";
+export type Moneda = "USD" | "USDC" | "COLt" | MonedaLocal;
 
 /** COLt enteros: stablecoin del peso colombiano en Belo (1 COLt = 1 peso). */
 export type Colt = number;
@@ -45,12 +48,13 @@ export interface Movimiento {
 /** Saldo de una moneda (sale de belo_get_balances). La moneda define la unidad del monto. */
 export type Saldo =
   | { moneda: "USDC"; disponible: Centavos }
-  | { moneda: "COLt"; disponible: Colt };
+  | { moneda: "COLt"; disponible: Colt }
+  | { moneda: MonedaLocal; disponible: Centavos }; // centésimos de esa moneda
 
 /** Saldos de la cuenta (pantalla 0 y saldo resultante de la pantalla 3). */
 export interface Saldos {
   saldos: Saldo[];
-  totalEnUsd: Centavos;   // USDC + COLt a la tasa simulada; lo calcula la lógica, nunca la UI
+  totalEnUsd: Centavos;   // USDC + COLt a la tasa; las monedas locales no suman (no hay tasa). Lo calcula la lógica, nunca la UI
   tasaUsdColt: number;
   actualizado: string;    // ISO 8601
 }
