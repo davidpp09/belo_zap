@@ -3,6 +3,8 @@
 import { useParams } from "next/navigation";
 import type { PropuestaReparto } from "@/lib/contrato";
 import type { ServicioBeloZap } from "@/lib/servicio/servicio";
+import { AprobacionEnBelo } from "@/components/aprobacion/AprobacionEnBelo";
+import { aprobacionEnCurso } from "@/components/aprobacion/aprobacionEnCurso";
 import { AccionesPropuesta } from "@/components/propuesta/AccionesPropuesta";
 import { DetallePropuesta } from "@/components/propuesta/DetallePropuesta";
 import { PropuestaCargando } from "@/components/propuesta/PropuestaCargando";
@@ -35,6 +37,8 @@ export default function Propuesta() {
     if (nueva) setCarga({ estado: "listo", datos: nueva });
   }
 
+  const enBelo = carga.estado === "listo" ? aprobacionEnCurso(carga.datos) : null;
+
   return (
     <main className="flex flex-col gap-8 px-5 pt-4 pb-8">
       <Encabezado />
@@ -44,7 +48,18 @@ export default function Propuesta() {
         <EstadoError mensaje={carga.mensaje} onReintentar={reintentar} />
       )}
 
-      {carga.estado === "listo" && (
+      {carga.estado === "listo" && enBelo && (
+        <AprobacionEnBelo
+          operacionId={carga.datos.id}
+          estado={carga.datos.estado}
+          aprobacion={enBelo}
+          onOperacion={(operacion) => {
+            if (operacion.tipo === "propuesta") setCarga({ estado: "listo", datos: operacion.propuesta });
+          }}
+        />
+      )}
+
+      {carga.estado === "listo" && !enBelo && (
         <>
           <DetallePropuesta propuesta={carga.datos} redactando={redactando} />
 
