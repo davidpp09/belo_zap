@@ -14,7 +14,8 @@ Hackathon 30X · Reto Belo · Banca agéntica. La demo desplegada usa datos 100 
 Lee los saldos y movimientos de una cuenta real de Belo y cotiza con su precio. **Nunca confirma operaciones: la plata no se mueve.**
 
 1. En `.env.local`: `BELO_MODO_REAL=1`. No se configura en Vercel.
-2. `npm run dev` (escucha solo en `127.0.0.1`) y abre `http://127.0.0.1:3000/api/belo/login`. La persona inicia sesión en Belo y acepta los permisos de lectura.
+2. `npm run dev` (escucha solo en `127.0.0.1`) y abre `http://localhost:3000/api/belo/login`. La persona inicia sesión en Belo y acepta los permisos (lectura y convertir).
+   - **Usa siempre `localhost:3000`**, también para abrir la app: el login queda atado al host con que se hizo. Si después entras por `127.0.0.1`, Belo pide iniciar sesión de nuevo.
 3. La sesión queda en `%LOCALAPPDATA%\belo-zap\sesion.json` (en Mac o Linux, `~/.local/share/belo-zap/`): fuera del proyecto, de git y de carpetas sincronizadas como OneDrive. Para cerrar la sesión, borra ese archivo.
 
 Cómo está protegido:
