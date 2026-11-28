@@ -1,6 +1,7 @@
 // Servicio que implementa el contrato con la UI. Corre en el navegador; persiste en localStorage.
 import escenarios from "@/data/escenarios.json";
-import type { ApiBeloZap, Centavos, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
+import type { ApiBeloZap, Centavos, ModoConexion, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
+import type { ConexionBeloReal } from "@/lib/mcp/belo/remoto";
 import { validarReglas } from "@/lib/dinero/reglas";
 import { type DepsGranja, procesarCobroRapido } from "@/lib/granja/orquestador";
 import type { ProveedorIa } from "@/lib/ia/tipos";
@@ -12,12 +13,13 @@ import { ejecutarAprobacion, aplicarEjecucion, revalidarAprobacion } from "./apr
 import { GestorAprobacionBelo } from "./aprobacion-belo";
 import { renovarCotizacionSiVencio } from "./cotizacion-vigente";
 import { cancelar } from "./cancelacion";
-import { leerMovimientos, LIMITE_MOVIMIENTOS_DEFECTO } from "./movimientos";
+import { GestorModo } from "./modo";
+import { leerMovimientos, LIMITE_MOVIMIENTOS_DEFECTO, validarLimite } from "./movimientos";
 import { GestorEnvios } from "./envios";
 import { GestorPropuestasIa } from "./propuestas-ia";
 import { resultadoSinPropuesta } from "./resultado-cobro";
 import { GestorRevisiones } from "./revisiones";
-import { leerSaldos } from "./saldos";
+import { leerSaldos, leerSaldosReales } from "./saldos";
 
 export interface OpcionesServicio {
   almacen: Almacen;
@@ -25,6 +27,7 @@ export interface OpcionesServicio {
   reloj?: () => number; // para probar el vencimiento de 15 min del link de Belo
   nuevaLlave?: () => string;
   ia?: ProveedorIa; // opcional: interpreta pedidos y redacta; nunca decide sobre dinero
+  beloReal?: ConexionBeloReal; // solo local: lee la cuenta real de Belo y cotiza; nunca confirma
 }
 
 export class ServicioBeloZap implements ApiBeloZap {
@@ -35,6 +38,7 @@ export class ServicioBeloZap implements ApiBeloZap {
   private readonly textosIa: GestorPropuestasIa;
   private readonly envios: GestorEnvios;
   private readonly belo: GestorAprobacionBelo;
+  private readonly modo: GestorModo;
 
   constructor(private readonly op: OpcionesServicio) {
     this.estado = cargarEstado(op.almacen);
@@ -44,6 +48,7 @@ export class ServicioBeloZap implements ApiBeloZap {
     this.revisiones = new GestorRevisiones(ctx);
     this.textosIa = new GestorPropuestasIa(ctx);
     this.belo = new GestorAprobacionBelo(ctx);
+    this.modo = new GestorModo(op.beloReal);
     this.envios = new GestorEnvios({ ...ctx, registro: this.registro, completarRevision: (id) => this.revisiones.completar(id), dormir: op.dormir });
   }
 
@@ -63,6 +68,7 @@ export class ServicioBeloZap implements ApiBeloZap {
   }
 
   async aprobar(propuestaId: string, llave: string): Promise<PropuestaReparto> {
+    await this.modo.asegurarQueSePuedeOperar();
     const p = this.propuesta(propuestaId);
     if (llave !== p.llaveIdempotencia) throw new Error("La llave no corresponde a esta propuesta");
     let cotizacionId: string | undefined;
@@ -121,7 +127,10 @@ export class ServicioBeloZap implements ApiBeloZap {
   // Escudo y textos de la IA (documentados en lib/contrato.ts)
   async revisarEnvio(texto: string): Promise<RevisionEscudo> { return this.revisiones.revisar(texto); }
   async completarRevision(id: string): Promise<RevisionEscudo> { return this.revisiones.completar(id); }
-  async aprobarEnvio(id: string, llave: string): Promise<RevisionEscudo> { return this.envios.aprobar(id, llave); }
+  async aprobarEnvio(id: string, llave: string): Promise<RevisionEscudo> {
+    await this.modo.asegurarQueSePuedeOperar();
+    return this.envios.aprobar(id, llave);
+  }
   async rechazarEnvio(id: string): Promise<RevisionEscudo> { return this.envios.rechazar(id); }
   async completarPropuesta(id: string): Promise<PropuestaReparto> { return this.textosIa.completar(id); }
   async aprobarConCodigo(id: string, codigo: string): Promise<OperacionAprobable> { return this.belo.aprobarConCodigo(id, codigo); }
@@ -129,14 +138,21 @@ export class ServicioBeloZap implements ApiBeloZap {
 
   // Lecturas instantáneas (sin IA ni Belo, salvo saldos y movimientos)
   async obtenerTraza(id: string): Promise<PasoTraza[]> { return structuredClone(this.estado.trazas[id] ?? []); }
-  async obtenerSaldos(): Promise<Saldos> { return leerSaldos(this.mcp); }
-  async obtenerMovimientos(limite: number = LIMITE_MOVIMIENTOS_DEFECTO): Promise<Movimiento[]> { return leerMovimientos(this.mcp, limite); }
+  async obtenerSaldos(): Promise<Saldos> {
+    return this.modo.leer((real) => leerSaldosReales(real, this.mcp), () => leerSaldos(this.mcp));
+  }
+  async obtenerMovimientos(limite: number = LIMITE_MOVIMIENTOS_DEFECTO): Promise<Movimiento[]> {
+    validarLimite(limite); // un límite inválido es error de la UI, no de la conexión con Belo
+    return this.modo.leer((real) => leerMovimientos(real, limite), () => leerMovimientos(this.mcp, limite));
+  }
+  async obtenerModo(): Promise<ModoConexion> { return this.modo.obtenerModo(); }
   async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> { return this.estado.propuestas[id] ? this.copia(id) : undefined; }
   async obtenerRevision(id: string): Promise<RevisionEscudo | undefined> { const r = this.estado.revisiones[id]; return r ? structuredClone(r) : undefined; }
 
   colaFallos(): FalloEnCola[] { return structuredClone(this.estado.colaFallos); }
 
   private async proponer(cobroId: string): Promise<ResultadoCobro> {
+    await this.usarPrecioReal();
     const r = await procesarCobroRapido(cobroId, this.deps()); // no espera a la IA
     if (r.tipo === "propuesta") {
       this.estado.propuestas[r.propuesta.id] = r.propuesta;
@@ -150,6 +166,12 @@ export class ServicioBeloZap implements ApiBeloZap {
     this.estado.trazas[operacionId] = r.traza;
     this.guardar();
     return resultadoSinPropuesta(r, operacionId);
+  }
+
+  /** En modo real, el cobro sigue simulado pero la cotización usa el precio real de Belo (preview de 1 USDC). */
+  private async usarPrecioReal(): Promise<void> {
+    const precio = await this.modo.leer((real) => real.tasaUsdColt().catch(() => undefined), async () => undefined);
+    if (precio) this.mcp.cambiarPrecioSimulado(precio);
   }
 
   private aplicar(propuestaId: string, ej: Ejecucion, accion: string): void {
