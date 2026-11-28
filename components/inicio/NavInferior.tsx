@@ -7,10 +7,10 @@ interface Pestana {
   href?: string;
 }
 
-// Enviar se enlaza cuando exista la caja de pedido; Tarjeta y Perfil quedan inertes en la demo.
+// Tarjeta y Perfil quedan inertes en la demo.
 const pestanas: Pestana[] = [
   { etiqueta: "Inicio", icono: House, href: "/" },
-  { etiqueta: "Enviar", icono: Send },
+  { etiqueta: "Enviar", icono: Send, href: "/enviar" },
   { etiqueta: "Tarjeta", icono: CreditCard },
   { etiqueta: "Perfil", icono: User },
 ];

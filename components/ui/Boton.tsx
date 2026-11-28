@@ -20,9 +20,17 @@ export function clasesBoton(variante: Variante = "primario"): string {
 interface PropsBoton extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: Variante;
   cargando?: boolean;
+  textoCargando?: string;
 }
 
-export function Boton({ variante = "primario", cargando = false, children, disabled, ...resto }: PropsBoton) {
+export function Boton({
+  variante = "primario",
+  cargando = false,
+  textoCargando = "Un momento…",
+  children,
+  disabled,
+  ...resto
+}: PropsBoton) {
   return (
     <button
       type="button"
@@ -31,7 +39,7 @@ export function Boton({ variante = "primario", cargando = false, children, disab
       aria-busy={cargando}
       {...resto}
     >
-      {cargando ? "Un momento…" : children}
+      {cargando ? textoCargando : children}
     </button>
   );
 }
