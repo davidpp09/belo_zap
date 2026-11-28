@@ -2,8 +2,35 @@
 
 La nómina propia del freelancer dentro de Belo: cuando te pagan en dólares, aparta impuestos y ahorro, convierte solo lo que necesitas y frena las estafas, con tu aprobación en cada paso.
 
-Hackathon 30X · Reto Belo · Banca agéntica. Datos 100 % simulados.
+Hackathon 30X · Reto Belo · Banca agéntica. La demo desplegada usa datos 100 % simulados.
 
 - Producto: [docs/prd.md](docs/prd.md)
 - UI/UX: [docs/ui-brief.md](docs/ui-brief.md)
 - Contrato de datos: [lib/contrato.ts](lib/contrato.ts)
+- MCP real de Belo y su mapa con el simulador: [docs/mcp-real.md](docs/mcp-real.md)
+
+## Modo conectado (solo local)
+
+Lee los saldos y movimientos de una cuenta real de Belo y cotiza con su precio. **Nunca confirma operaciones: la plata no se mueve.**
+
+1. En `.env.local`: `BELO_MODO_REAL=1`. No se configura en Vercel.
+2. `npm run dev` y abre `http://localhost:3000/api/belo/login`. La persona inicia sesión en Belo y acepta los permisos de lectura.
+3. La sesión queda en `.belo/sesion.json` (ignorado por git), solo en el servidor local.
+
+Cómo está protegido:
+- **Lista cerrada de herramientas** ([lib/belo-real/herramientas.ts](lib/belo-real/herramientas.ts)): solo `belo_get_balances`, `belo_list_transactions`, `belo_preview_swap` y `belo_preview_transfer`. Cualquier otra, sobre todo `belo_confirm_*`, lanza un error. Hay un test que lo verifica.
+- **Permisos mínimos:** el login pide solo scopes de lectura, sin `swaps:execute` ni `transfers:initiate`.
+- **Solo local:** las rutas `/api/belo/*` responden 404 si falta `BELO_MODO_REAL=1` o si la petición no viene de localhost.
+- **El navegador nunca habla con Belo** ni ve el token: todo pasa por las rutas del servidor local.
+- **Datos personales:** los nombres de contrapartes y las direcciones no salen del servidor; las direcciones van enmascaradas.
+- **Respaldo:** si la conexión falla, la app sigue con el simulador y lo avisa.
+
+## De la demo a producción
+
+- **El simulador tiene la misma forma que el MCP real:** mismos nombres de herramientas, montos como texto con decimales, ids uuid, cotizaciones que vencen y aprobación por link con código. Está documentado en [docs/mcp-real.md](docs/mcp-real.md).
+- **Un solo punto de cambio:** [lib/mcp/adaptador.ts](lib/mcp/adaptador.ts) traduce cualquier cliente que implemente `ClienteBelo` al dominio de Belo Zap. El modo conectado ya lo usa con un cliente real; el resto de la lógica no se entera.
+- **Lo que falta para producción:**
+  - **Servidor:** hoy la lógica corre en el navegador y guarda su estado en `localStorage`. En producción, el mismo servicio (`ApiBeloZap`) vive en un servidor y la UI lo llama por HTTP, sin cambiar sus pantallas.
+  - **Login real:** una sesión por usuario con el OAuth de Belo, en lugar de un archivo local.
+  - **Base de datos:** propuestas, revisiones, trazas y llaves de idempotencia persistidas y auditables.
+  - **Permisos de operación:** pedir `swaps:execute` y `transfers:initiate` solo cuando la persona los active, y confirmar con `belo_confirm_*` tras su aprobación en Belo.
