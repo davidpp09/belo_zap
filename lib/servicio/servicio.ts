@@ -1,6 +1,6 @@
 // Servicio que implementa el contrato con la UI. Corre en el navegador; persiste en localStorage.
 import escenarios from "@/data/escenarios.json";
-import type { ApiBeloZap, Centavos, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
+import type { ApiBeloZap, Centavos, ModoConexion, Movimiento, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos, OperacionAprobable } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
 import { type DepsGranja, procesarCobroRapido } from "@/lib/granja/orquestador";
 import type { ProveedorIa } from "@/lib/ia/tipos";
@@ -131,6 +131,8 @@ export class ServicioBeloZap implements ApiBeloZap {
   async obtenerTraza(id: string): Promise<PasoTraza[]> { return structuredClone(this.estado.trazas[id] ?? []); }
   async obtenerSaldos(): Promise<Saldos> { return leerSaldos(this.mcp); }
   async obtenerMovimientos(limite: number = LIMITE_MOVIMIENTOS_DEFECTO): Promise<Movimiento[]> { return leerMovimientos(this.mcp, limite); }
+  // En main siempre simulado; el modo real (solo local) vive en la rama belo-real.
+  async obtenerModo(): Promise<ModoConexion> { return { modo: "simulado" }; }
   async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> { return this.estado.propuestas[id] ? this.copia(id) : undefined; }
   async obtenerRevision(id: string): Promise<RevisionEscudo | undefined> { const r = this.estado.revisiones[id]; return r ? structuredClone(r) : undefined; }
 
