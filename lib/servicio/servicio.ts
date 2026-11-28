@@ -3,6 +3,7 @@ import escenarios from "@/data/escenarios.json";
 import type { ApiBeloZap, Centavos, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
 import { type DepsGranja, procesarCobro, procesarEnvio } from "@/lib/granja/orquestador";
+import type { ProveedorIa } from "@/lib/ia/tipos";
 import { McpSimulado } from "@/lib/mcp/simulado";
 import { RegistroIdempotente } from "@/lib/operaciones/idempotencia";
 import type { Almacen } from "@/lib/persistencia/almacen";
@@ -16,6 +17,7 @@ export interface OpcionesServicio {
   almacen: Almacen;
   dormir?: (ms: number) => Promise<void>;
   nuevaLlave?: () => string;
+  ia?: ProveedorIa; // opcional: interpreta pedidos y redacta; nunca decide sobre dinero
 }
 
 export class ServicioBeloZap implements ApiBeloZap {
@@ -147,6 +149,7 @@ export class ServicioBeloZap implements ApiBeloZap {
     return {
       mcp: this.mcp,
       reglas: this.estado.reglas,
+      ia: this.op.ia,
       nuevoId: (p) => this.nuevoId(p),
       nuevaLlave: this.op.nuevaLlave ?? (() => `idem_${crypto.randomUUID()}`),
     };

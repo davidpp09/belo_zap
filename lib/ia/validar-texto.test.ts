@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { extraerNumeros, validarTextoIa } from "./validar-texto";
+
+describe("extraerNumeros: formato es-CO, en centésimos", () => {
+  it("lee miles con punto y decimales con coma", () => {
+    expect(extraerNumeros("USD 3.000 y USD 2.000,03 y COP 4.800.000.")).toEqual([300000, 200003, 480000000]);
+  });
+
+  it("ignora números pegados a IDs, cuentas o belotags", () => {
+    expect(extraerNumeros("ver mov_041, la cuenta ****8812 y $marta2")).toEqual([]);
+  });
+
+  it("lee porcentajes y números sueltos", () => {
+    expect(extraerNumeros("el 25 % y 1,5 %, rompe 2 reglas")).toEqual([2500, 150, 200]);
+  });
+
+  it("marca como ilegible (NaN) lo que no está en formato es-CO", () => {
+    expect(extraerNumeros("USD 3,000")).toEqual([Number.NaN]);
+    expect(extraerNumeros("1.5 %")).toEqual([Number.NaN]);
+  });
+});
+
+describe("validarTextoIa: el Shadow revisa el texto de la IA", () => {
+  const permitidos = [300000, 75000, 45000, 120000, 60000, 2700, 480000000, 2500, 1500];
+
+  it("acepta un texto que solo usa números calculados", () => {
+    const texto = "Te llegaron USD 3.000: USD 750 a impuestos (25 %) y USD 450 de ahorro. " +
+      "Convertimos USD 1.200 (COP 4.800.000) y quedan USD 600. Te ahorrás unos USD 27.";
+    expect(validarTextoIa(texto, permitidos)).toEqual({ ok: true });
+  });
+
+  it("rechaza un número inventado y dice cuál", () => {
+    const r = validarTextoIa("Convertimos USD 1.300 a pesos.", permitidos);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toContain("1.300");
+  });
+
+  it("rechaza números que no puede verificar (formato inglés, fechas)", () => {
+    expect(validarTextoIa("You received USD 3,000.", permitidos).ok).toBe(false);
+    expect(validarTextoIa("Llegó el 29/11.", permitidos).ok).toBe(false);
+  });
+
+  it("rechaza promesas de rendimiento o predicciones del mercado", () => {
+    expect(validarTextoIa("Con esto vas a ganar un buen rendimiento.", permitidos).ok).toBe(false);
+    expect(validarTextoIa("El dólar va a subir, te conviene esperar.", permitidos).ok).toBe(false);
+  });
+
+  it("rechaza que diga que ya movió plata", () => {
+    expect(validarTextoIa("Ya convertí USD 1.200 por vos.", permitidos).ok).toBe(false);
+  });
+
+  it("rechaza textos vacíos o demasiado largos", () => {
+    expect(validarTextoIa("   ", permitidos).ok).toBe(false);
+    expect(validarTextoIa("a".repeat(801), permitidos).ok).toBe(false);
+  });
+});

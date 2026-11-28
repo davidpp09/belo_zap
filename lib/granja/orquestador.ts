@@ -1,16 +1,18 @@
 // Orquestador: recibe el evento, arma el plan y pasa por Explorer → Shadow → Juez.
-import type { Movimiento, PasoTraza, PropuestaReparto, Reglas, RevisionEscudo } from "@/lib/contrato";
+// La IA (opcional) solo interpreta y redacta; los números y las decisiones salen del código.
+import type { Movimiento, PasoTraza, PropuestaReparto, Reglas } from "@/lib/contrato";
 import { convertirEnCop } from "@/lib/dinero/conversion";
 import { formatearUsd as usd } from "@/lib/dinero/formato";
-import { validarReglas } from "@/lib/dinero/reglas";
 import { calcularReparto } from "@/lib/dinero/reparto";
-import { interpretarPedido } from "@/lib/escudo/interpretar";
-import { evaluarEnvio, hayUrgencia, type Senal } from "@/lib/escudo/senales";
+import type { Senal } from "@/lib/escudo/senales";
 import * as t from "@/lib/explicacion/plantillas";
+import { redactarConRespaldo } from "@/lib/ia/respaldo";
+import type { ProveedorIa } from "@/lib/ia/tipos";
 import type { McpBelo } from "@/lib/mcp/tipos";
 import { transicionar } from "@/lib/operaciones/estados";
-import { contactosConHistorial, explorarCobro, explorarDestino } from "./explorer";
-import { juzgarCobro, juzgarEnvio } from "./juez";
+import { explorarCobro } from "./explorer";
+import { juzgarCobro } from "./juez";
+import { hechosPropuesta, pasoTexto, permitidosPropuesta } from "./pasos-ia";
 import { verificarCobro } from "./shadow";
 
 export interface DepsGranja {
@@ -19,7 +21,10 @@ export interface DepsGranja {
   nuevoId: (prefijo: string) => string;
   nuevaLlave: () => string;
   explorar?: typeof explorarCobro; // inyectable para probar al Shadow
+  ia?: ProveedorIa;                 // opcional: sin IA se usan el parser y las plantillas
 }
+
+export { procesarEnvio } from "./envio";
 
 export type ResultadoGranja =
   | { tipo: "propuesta"; propuesta: PropuestaReparto; traza: PasoTraza[] }
@@ -60,39 +65,15 @@ export async function procesarCobro(cobroId: string, d: DepsGranja): Promise<Res
     faltaParaGastos: reparto.faltaParaGastos,
     evidencia: h.evidencia,
   };
-  const propuesta: PropuestaReparto = transicionar({ ...base, explicacion: t.explicarPropuesta(base) }, "pendiente");
-  traza.push({ agente: "juez", accion: "Cumple las reglas: propone y pide aprobación", resultado: "ok" });
+  traza.push({ agente: "juez", accion: "Las reglas deciden: cumple, propone y pide aprobación. La IA no decide.", resultado: "ok" });
+  const redaccion = await redactarConRespaldo({
+    tipo: "propuesta",
+    plantilla: t.explicarPropuesta(base),
+    hechos: hechosPropuesta(base, d.reglas),
+    permitidos: permitidosPropuesta(base, d.reglas),
+  }, d.ia);
+  const paso = pasoTexto(redaccion);
+  if (paso) traza.push(paso);
+  const propuesta: PropuestaReparto = transicionar({ ...base, explicacion: redaccion.texto }, "pendiente");
   return { tipo: "propuesta", propuesta, traza };
-}
-
-export async function procesarEnvio(texto: string, d: DepsGranja): Promise<{ revision: RevisionEscudo; traza: PasoTraza[] }> {
-  const traza: PasoTraza[] = [{ agente: "orquestador", accion: "Recibe un pedido de envío; el texto se trata como dato", resultado: "ok" }];
-  const movs = await d.mcp.accountActivity();
-  const pedido = interpretarPedido(texto, contactosConHistorial(movs));
-  const destino = explorarDestino(pedido.destinoConocido ?? pedido.destino, movs);
-  const urgencia = hayUrgencia(texto);
-  traza.push({
-    agente: "explorer",
-    accion: destino.destinoConHistorial ? `Destino con historial (${destino.evidencia.join(", ")})` : "El destino no tiene historial",
-    resultado: destino.destinoConHistorial ? "ok" : "riesgo",
-  });
-
-  const ev = evaluarEnvio({ monto: pedido.monto ?? 0, destinoConHistorial: destino.destinoConHistorial, urgencia }, validarReglas(d.reglas));
-  const decision = juzgarEnvio(ev, pedido.monto !== null);
-  const bloqueada = decision.decision === "bloquear";
-  traza.push({
-    agente: "juez",
-    accion: bloqueada ? `Bloquea: ${ev.reglasVioladas.length} reglas violadas` : "Pasa a aprobación de la persona",
-    resultado: bloqueada ? "bloqueado" : "ok",
-  });
-
-  const revision: RevisionEscudo = {
-    id: d.nuevoId("esc"),
-    estado: transicionar({ estado: "creada" as const }, bloqueada ? "bloqueada" : "pendiente").estado as RevisionEscudo["estado"],
-    pedido: { textoOriginal: texto, monto: pedido.monto ?? 0, moneda: "USDC", destino: pedido.destino, destinoConHistorial: destino.destinoConHistorial },
-    senales: ev.senales,
-    explicacion: t.explicarEscudo(bloqueada, ev, pedido.monto, pedido.destino),
-    puedeCongelarTarjeta: bloqueada,
-  };
-  return { revision, traza };
 }
