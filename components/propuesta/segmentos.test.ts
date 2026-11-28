@@ -24,4 +24,10 @@ describe("segmentosDe", () => {
     const sinLibre = { ...propuesta, reparto: { ...propuesta.reparto, libre: 0 } };
     expect(segmentosDe(sinLibre).map((s) => s.clave)).not.toContain("libre");
   });
+
+  it("muestra lo que se aparta para la meta, antes de lo libre", () => {
+    const conMeta = { ...propuesta, reparto: { ...propuesta.reparto, meta: 20000 } };
+    const claves = segmentosDe(conMeta).map((s) => s.clave);
+    expect(claves.slice(-2)).toEqual(["meta", "libre"]);
+  });
 });

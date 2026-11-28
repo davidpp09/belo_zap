@@ -16,6 +16,8 @@
   --color-reparto-ahorro: #9c90d9;
   --color-reparto-libre: #e3deff;
   --color-reparto-convertir: #7b5cff;
+  /* La meta va a otra subcuenta: menta para separarla de lo que se queda en USDC. */
+  --color-reparto-meta: #35e0b0;
 
   --radius-panel: 20px;
   --radius-control: 12px;

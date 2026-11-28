@@ -34,6 +34,13 @@ export function segmentosDe(propuesta: PropuestaReparto): Segmento[] {
       color: "bg-reparto-convertir",
     },
     {
+      clave: "meta",
+      etiqueta: "Para tu meta",
+      detalle: "Se aparta en USDC",
+      monto: reparto.meta,
+      color: "bg-reparto-meta",
+    },
+    {
       clave: "libre",
       etiqueta: "Libre",
       detalle: "Se queda en USDC",
