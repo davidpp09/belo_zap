@@ -23,6 +23,25 @@
   --radius-control: 12px;
 
   --animate-aparecer: aparecer 300ms ease-out;
+  --animate-respirar: respirar 4s ease-in-out infinite;
+  --animate-mirar: mirar 2.4s ease-in-out infinite;
+  --animate-sacudir: sacudir 450ms ease-out 2;
+
+  @keyframes respirar {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-1.5px); }
+  }
+
+  @keyframes mirar {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(-2px); }
+  }
+
+  @keyframes sacudir {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-2px) rotate(-3deg); }
+    75% { transform: translateX(2px) rotate(3deg); }
+  }
 
   @keyframes aparecer {
     from { opacity: 0; }

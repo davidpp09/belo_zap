@@ -1,5 +1,6 @@
-import { ShieldAlert, Snowflake } from "lucide-react";
+import { Snowflake } from "lucide-react";
 import type { RevisionEscudo } from "@/lib/contrato";
+import { Zap } from "@/components/marca/Zap";
 import { Boton } from "@/components/ui/Boton";
 import { TextoIa } from "@/components/ui/TextoIa";
 import { CitaPedido } from "./CitaPedido";
@@ -18,8 +19,8 @@ export function AlertaEscudo({ revision, redactando, onCongelar, congelando, con
   return (
     <section role="alert" className="flex flex-col gap-6">
       <div className="flex flex-col gap-5 rounded-panel border border-alerta/50 bg-superficie p-5">
-        <div className="flex items-center gap-2 text-alerta">
-          <ShieldAlert size={20} strokeWidth={1.5} aria-hidden />
+        <div className="flex items-center gap-3 text-alerta">
+          <Zap estado="alerta" className="h-10 w-10" />
           <h1 className="text-base font-bold">Frené este envío</h1>
         </div>
         <CitaPedido texto={revision.pedido.textoOriginal} />

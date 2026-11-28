@@ -1,3 +1,5 @@
+import { Zap } from "@/components/marca/Zap";
+
 interface Props {
   texto: string;
   redactando: boolean;
@@ -12,8 +14,9 @@ export function TextoIa({ texto, redactando, className = "text-base text-texto" 
         {texto}
       </p>
       {redactando && (
-        <p aria-live="polite" className="animate-pulse text-xs text-texto-suave">
-          redactando…
+        <p aria-live="polite" className="flex items-center gap-2 text-xs text-texto-suave">
+          <Zap estado="pensando" className="h-6 w-6" />
+          <span className="animate-pulse">redactando…</span>
         </p>
       )}
     </div>
