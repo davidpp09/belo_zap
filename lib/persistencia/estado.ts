@@ -27,6 +27,17 @@ export interface FalloEnCola {
   motivo: string;
 }
 
+/** La meta guardada (Metas). Lo apartado es la suma de `aportes`, uno por propuesta confirmada. */
+export interface MetaGuardada {
+  id: string;
+  nombre: string;
+  monto: number;
+  fechaLimite: string;
+  creada: string;
+  cancelada: boolean;
+  aportes: Record<string, number>; // id de propuesta → centavos apartados
+}
+
 export interface EstadoApp {
   version: 2;
   reglas: Reglas;
@@ -40,6 +51,7 @@ export interface EstadoApp {
   belo: SnapshotBelo; // simulación del MCP de Belo: transacciones, cotizaciones, códigos, tarjeta
   cotizaciones: Record<string, CotizacionConversion>; // última cotización de Belo de cada propuesta (vence en ~30 s)
   contador: number;   // para IDs legibles: prop_001, esc_002…
+  meta?: MetaGuardada; // Metas: opcional, así el estado guardado antes sigue sirviendo
 }
 
 export function estadoInicial(): EstadoApp {
@@ -87,6 +99,15 @@ function beloSeguro(b: unknown): SnapshotBelo {
   } as SnapshotBelo;
 }
 
+function metaSegura(m: unknown): MetaGuardada | undefined {
+  if (!esObjeto(m) || typeof m.id !== "string" || typeof m.nombre !== "string" || !Number.isSafeInteger(m.monto)) return undefined;
+  if (typeof m.fechaLimite !== "string" || typeof m.creada !== "string") return undefined;
+  const aportes = Object.fromEntries(
+    Object.entries(objeto(m.aportes)).filter(([, v]) => Number.isSafeInteger(v) && (v as number) >= 0),
+  ) as Record<string, number>;
+  return { id: m.id, nombre: m.nombre, monto: m.monto as number, fechaLimite: m.fechaLimite, creada: m.creada, cancelada: m.cancelada === true, aportes };
+}
+
 export function cargarEstado(almacen: Almacen): EstadoApp {
   const crudo = almacen.leer();
   if (!crudo) return estadoInicial();
@@ -107,6 +128,7 @@ export function cargarEstado(almacen: Almacen): EstadoApp {
       belo: beloSeguro(e.belo),
       cotizaciones: objeto(e.cotizaciones),
       contador: Number.isSafeInteger(e.contador) ? (e.contador as number) : 0,
+      meta: metaSegura(e.meta),
     } as EstadoApp;
   } catch {
     return estadoInicial();

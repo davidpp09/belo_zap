@@ -19,9 +19,8 @@ import { GestorEnvios } from "./envios";
 import { GestorPropuestasIa } from "./propuestas-ia";
 import { resultadoSinPropuesta } from "./resultado-cobro";
 import { GestorRevisiones } from "./revisiones";
+import { GestorMetas } from "./metas";
 import { leerSaldos, leerSaldosReales } from "./saldos";
-
-const METAS_EN_CONSTRUCCION = "Metas todavía está en construcción.";
 
 export interface OpcionesServicio {
   almacen: Almacen;
@@ -41,6 +40,7 @@ export class ServicioBeloZap implements ApiBeloZap {
   private readonly envios: GestorEnvios;
   private readonly belo: GestorAprobacionBelo;
   private readonly modo: GestorModo;
+  private readonly metas: GestorMetas;
 
   constructor(private readonly op: OpcionesServicio) {
     this.estado = cargarEstado(op.almacen);
@@ -51,6 +51,16 @@ export class ServicioBeloZap implements ApiBeloZap {
     this.textosIa = new GestorPropuestasIa(ctx);
     this.belo = new GestorAprobacionBelo(ctx);
     this.modo = new GestorModo(op.beloReal);
+    this.metas = new GestorMetas({
+      meta: () => this.estado.meta,
+      fijarMeta: (m) => { this.estado.meta = m; },
+      propuestas: () => this.estado.propuestas,
+      reglas: () => this.estado.reglas,
+      movimientos: () => this.mcp.movimientos(),
+      ahora: () => (op.reloj ?? Date.now)(),
+      nuevoId: (p) => this.nuevoId(p),
+      guardar: () => this.guardar(),
+    });
     this.envios = new GestorEnvios({ ...ctx, registro: this.registro, completarRevision: (id) => this.revisiones.completar(id), dormir: op.dormir });
   }
 
@@ -148,12 +158,11 @@ export class ServicioBeloZap implements ApiBeloZap {
     return this.modo.leer((real) => leerMovimientos(real, limite), () => leerMovimientos(this.mcp, limite));
   }
   async obtenerModo(): Promise<ModoConexion> { return this.modo.obtenerModo(); }
-  // Metas: el contrato ya está en main; la lógica llega desde mcp-logica.
-  async obtenerPatrones(): Promise<PatronesFlujo> { throw new Error(METAS_EN_CONSTRUCCION); }
-  async crearMeta(_datos: NuevaMeta): Promise<Meta> { throw new Error(METAS_EN_CONSTRUCCION); }
-  async obtenerMeta(): Promise<Meta | null> { return null; }
-  async cancelarMeta(_metaId: string): Promise<Meta> { throw new Error(METAS_EN_CONSTRUCCION); }
-  async previsualizarPixMeta(_metaId: string, _clavePix: string): Promise<PreviewPixMeta> { throw new Error(METAS_EN_CONSTRUCCION); }
+  async obtenerPatrones(): Promise<PatronesFlujo> { return this.metas.patrones(); }
+  async crearMeta(datos: NuevaMeta): Promise<Meta> { return this.metas.crear(datos); }
+  async obtenerMeta(): Promise<Meta | null> { return this.metas.obtener(); }
+  async cancelarMeta(metaId: string): Promise<Meta> { return this.metas.cancelar(metaId); }
+  async previsualizarPixMeta(metaId: string, clavePix: string): Promise<PreviewPixMeta> { return this.metas.previsualizarPix(metaId, clavePix); }
   async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> { return this.estado.propuestas[id] ? this.copia(id) : undefined; }
   async obtenerRevision(id: string): Promise<RevisionEscudo | undefined> { const r = this.estado.revisiones[id]; return r ? structuredClone(r) : undefined; }
 
@@ -161,7 +170,8 @@ export class ServicioBeloZap implements ApiBeloZap {
 
   private async proponer(cobroId: string): Promise<ResultadoCobro> {
     const origen = await this.usarPrecioReal();
-    const r = await procesarCobroRapido(cobroId, this.deps()); // no espera a la IA
+    const aporteMeta = await this.metas.aporteParaCobro();
+    const r = await procesarCobroRapido(cobroId, { ...this.deps(), aporteMeta }); // no espera a la IA
     if (r.tipo === "propuesta") {
       r.propuesta.origenCotizacion = origen;
       this.estado.propuestas[r.propuesta.id] = r.propuesta;
@@ -226,7 +236,8 @@ export class ServicioBeloZap implements ApiBeloZap {
   }
 
   private guardar(): void {
-    this.estado = { ...this.estado, belo: this.mcp.exportar(), ejecuciones: this.registro.exportar() };
+    const meta = this.metas.registrarConfirmadas(); // lo apartado suma al quedar "confirmada", una sola vez
+    this.estado = { ...this.estado, belo: this.mcp.exportar(), ejecuciones: this.registro.exportar(), ...(meta ? { meta } : {}) };
     guardarEstado(this.op.almacen, this.estado);
   }
 }
