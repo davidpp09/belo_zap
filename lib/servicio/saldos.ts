@@ -2,7 +2,7 @@
 import type { Saldo, Saldos } from "@/lib/contrato";
 import { asegurarEntero } from "@/lib/dinero/centavos";
 import { copACentavosUsd } from "@/lib/dinero/conversion";
-import type { RespuestaSaldos } from "@/lib/mcp/tipos";
+import type { McpBelo, RespuestaSaldos } from "@/lib/mcp/tipos";
 
 const ORDEN: Saldo["moneda"][] = ["USDC", "COP"];
 
@@ -20,4 +20,10 @@ export function armarSaldos(respuesta: RespuestaSaldos, tasaUsdCop: number): Sal
     tasaUsdCop,
     actualizado: respuesta.actualizado,
   };
+}
+
+/** Lee account.balances y la tasa del MCP y arma los saldos. */
+export async function leerSaldos(mcp: Pick<McpBelo, "accountBalances" | "exchangeFx">): Promise<Saldos> {
+  const [respuesta, { tasa }] = await Promise.all([mcp.accountBalances(), mcp.exchangeFx("USD/COP")]);
+  return armarSaldos(respuesta, tasa);
 }
