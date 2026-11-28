@@ -1,0 +1,35 @@
+{
+  "id": "prop_001",
+  "llaveIdempotencia": "idem_prop_001",
+  "estado": "esperando_aprobacion",
+  "cobro": {
+    "id": "mov_041",
+    "fecha": "2026-11-28T14:05:00Z",
+    "tipo": "cobro",
+    "monto": 300000,
+    "moneda": "USDC",
+    "contraparte": "Cliente Studio NY",
+    "canal": "deel"
+  },
+  "reparto": {
+    "impuestos": 75000,
+    "ahorro": 45000,
+    "convertir": 120000,
+    "libre": 60000
+  },
+  "convertirEnColt": 4800000,
+  "tasaUsdColt": 4000,
+  "fugaEvitada": 2700,
+  "faltaParaGastos": 0,
+  "explicacion": "Listo, lo pedí en Belo. Para terminar, abrí el link de aprobación de Belo y confirmá con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.",
+  "evidencia": [
+    "mov_041",
+    "mov_038"
+  ],
+  "aprobacionBelo": {
+    "transaccionId": "tx_002",
+    "link": "https://aprobar.belo-zap.test/tx_002",
+    "venceEn": "2026-11-28T14:20:00.000Z",
+    "codigoDemo": "482913"
+  }
+}

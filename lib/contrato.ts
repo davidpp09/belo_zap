@@ -154,6 +154,10 @@ export interface ApiBeloZap {
    * Solo cambia `explicacion`, y solo si sigue pendiente. Llama a la IA una sola vez.
    */
   completarPropuesta(propuestaId: string): Promise<PropuestaReparto>;
+  /**
+   * Aprueba en Belo Zap: el agente cotiza y confirma la conversión en Belo (belo_preview_swap + belo_confirm_swap).
+   * Devuelve "esperando_aprobacion" con aprobacionBelo: falta que la persona apruebe en el link de Belo. Idempotente.
+   */
   aprobar(propuestaId: string, llaveIdempotencia: string): Promise<PropuestaReparto>;
   rechazar(propuestaId: string): Promise<PropuestaReparto>;
   /** "Ajustar": guarda las reglas nuevas, cancela la propuesta y genera otra con llave nueva. */
@@ -172,6 +176,18 @@ export interface ApiBeloZap {
   aprobarEnvio(revisionId: string, llaveIdempotencia: string): Promise<RevisionEscudo>;
   /** Cancela un envío "pendiente". Rechazar dos veces no cambia nada; una "bloqueada" no se rechaza. */
   rechazarEnvio(revisionId: string): Promise<RevisionEscudo>;
+  /**
+   * SIMULA el link de aprobación de Belo: la persona escribe el código que le llegó por correo.
+   * Solo para operaciones "esperando_aprobacion"; pasa a "procesando" (o "cancelada" si el link venció).
+   * Con un código incorrecto lanza error y no cambia nada.
+   */
+  aprobarConCodigo(operacionId: string, codigo: string): Promise<OperacionAprobable>;
+  /**
+   * Consulta el estado en Belo (belo_get_transaction) de una operación "esperando_aprobacion" o "procesando":
+   * puede quedar igual, pasar a "confirmada" | "fallida", o a "cancelada" si venció el link. Lo demás se devuelve igual.
+   */
+  consultarOperacion(operacionId: string): Promise<OperacionAprobable>;
+  /** SIMULADO: el MCP real de Belo no tiene herramienta para congelar la tarjeta. */
   congelarTarjeta(): Promise<{ congelada: boolean }>;
   obtenerTraza(operacionId: string): Promise<PasoTraza[]>;
   /** Saldos por moneda y total en USD (pantalla 0 y saldo resultante de la pantalla 3). */

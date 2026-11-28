@@ -29,7 +29,7 @@ describe("escudo con IA: la misma estafa queda bloqueada siempre", () => {
       expect(revision.estado).toBe("bloqueada");
       expect(revision.pedido.monto).toBe(150000);
       expect(revision.senales).toHaveLength(3);
-      expect(d.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+      expect(d.mcp.llamadas).not.toContain("belo_confirm_swap");
     });
   }
 

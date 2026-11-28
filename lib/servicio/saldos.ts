@@ -22,8 +22,8 @@ export function armarSaldos(respuesta: RespuestaSaldos, tasaUsdColt: number): Sa
   };
 }
 
-/** Lee account.balances y la tasa del MCP y arma los saldos. */
-export async function leerSaldos(mcp: Pick<McpBelo, "accountBalances" | "exchangeFx">): Promise<Saldos> {
-  const [respuesta, { tasa }] = await Promise.all([mcp.accountBalances(), mcp.exchangeFx("USDC/COLt")]);
+/** Lee belo_get_balances y la tasa de belo_preview_swap, y arma los saldos. */
+export async function leerSaldos(mcp: Pick<McpBelo, "saldos" | "tasaUsdColt">): Promise<Saldos> {
+  const [respuesta, tasa] = await Promise.all([mcp.saldos(), mcp.tasaUsdColt()]);
   return armarSaldos(respuesta, tasa);
 }

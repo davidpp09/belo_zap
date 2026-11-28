@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PropuestaReparto, ResultadoCobro, Saldos } from "@/lib/contrato";
 import { almacenMemoria, type Almacen } from "@/lib/persistencia/almacen";
+import { aprobarHastaConfirmar } from "./ayudas-prueba";
 import { ServicioBeloZap } from "./servicio";
 
 function crear(almacen: Almacen = almacenMemoria()) {
@@ -25,14 +26,14 @@ describe("obtenerSaldos", () => {
     expect(s.actualizado).toBe("2026-11-27T23:59:00Z");
   });
 
-  it("tras aprobar el caso 1 refleja la conversión: menos USDC, más COP", async () => {
+  it("tras aprobar el caso 1 refleja la conversión cuando Belo la liquida: menos USDC, más COLt", async () => {
     const svc = crear();
     const p = await propuestaDe(svc.simularCobro(300000));
-    await svc.aprobar(p.id, p.llaveIdempotencia);
+    await aprobarHastaConfirmar(svc, p);
     const s = await svc.obtenerSaldos();
     expect(saldo(s, "USDC")).toBe(51404 + 300000 - 120000);
     expect(saldo(s, "COLt")).toBe(412000 + 4_800_000);
-    const conversion = (await svc.mcp.accountActivity()).at(-1);
+    const conversion = (await svc.mcp.movimientos()).at(-1);
     expect(s.actualizado).toBe(conversion?.fecha);
   });
 
@@ -41,7 +42,7 @@ describe("obtenerSaldos", () => {
     const antes = (await svc.obtenerSaldos()).totalEnUsd;
     const p = await propuestaDe(svc.simularCobro(300000));
     expect((await svc.obtenerSaldos()).totalEnUsd).toBe(antes + 300000);
-    await svc.aprobar(p.id, p.llaveIdempotencia);
+    await aprobarHastaConfirmar(svc, p);
     expect((await svc.obtenerSaldos()).totalEnUsd).toBe(antes + 300000);
   });
 
@@ -57,8 +58,8 @@ describe("obtenerSaldos", () => {
   it("aprobar dos veces no duplica la conversión en los saldos", async () => {
     const svc = crear();
     const p = await propuestaDe(svc.simularCobro(300000));
-    await svc.aprobar(p.id, p.llaveIdempotencia);
-    await svc.aprobar(p.id, p.llaveIdempotencia);
+    await aprobarHastaConfirmar(svc, p);
+    await aprobarHastaConfirmar(svc, p);
     expect(saldo(await svc.obtenerSaldos(), "COLt")).toBe(412000 + 4_800_000);
   });
 
@@ -66,7 +67,7 @@ describe("obtenerSaldos", () => {
     const almacen = almacenMemoria();
     const s1 = crear(almacen);
     const p = await propuestaDe(s1.simularCobro(300000));
-    await s1.aprobar(p.id, p.llaveIdempotencia);
+    await aprobarHastaConfirmar(s1, p);
     expect(await crear(almacen).obtenerSaldos()).toEqual(await s1.obtenerSaldos());
   });
 

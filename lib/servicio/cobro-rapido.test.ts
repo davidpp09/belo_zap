@@ -56,17 +56,17 @@ describe("propuesta rápida en el servicio", () => {
     expect(ia.redactarExplicacion).toHaveBeenCalledTimes(1);
   });
 
-  it("se puede aprobar antes de que llegue el texto, y la IA no pisa la confirmación", async () => {
+  it("se puede aprobar antes de que llegue el texto, y la IA no pisa la aprobación en curso", async () => {
     const { ia, soltar } = iaControlada();
     const svc = crear(almacenMemoria(), ia);
     const p = await propuestaDe(svc.simularCobro(300000));
-    const confirmada = await svc.aprobar(p.id, p.llaveIdempotencia);
-    expect(confirmada.estado).toBe("confirmada");
+    const aprobada = await svc.aprobar(p.id, p.llaveIdempotencia);
+    expect(aprobada.estado).toBe("esperando_aprobacion");
     soltar();
     const final = await svc.completarPropuesta(p.id);
-    expect(final.estado).toBe("confirmada");
-    expect(final.explicacion).toBe(confirmada.explicacion);
-    expect(svc.mcp.llamadas.filter((l) => l === "ramp.fiat_crypto")).toHaveLength(1);
+    expect(final.estado).toBe("esperando_aprobacion");
+    expect(final.explicacion).toBe(aprobada.explicacion);
+    expect(svc.mcp.llamadas.filter((l) => l === "belo_confirm_swap")).toHaveLength(1);
   });
 
   it("si la IA inventa una cifra, completarPropuesta devuelve la plantilla", async () => {

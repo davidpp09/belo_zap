@@ -61,10 +61,10 @@ export async function completarPropuestaConIa(previa: PropuestaConTraza, d: Deps
 export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promise<ResultadoGranja> {
   const traza: PasoTraza[] = [{ agente: "orquestador", accion: `Recibe el cobro ${cobroId} y arma el plan de reparto`, resultado: "ok" }];
 
-  const h = (d.explorar ?? explorarCobro)(cobroId, await d.mcp.accountActivity());
+  const h = (d.explorar ?? explorarCobro)(cobroId, await d.mcp.movimientos());
   traza.push({ agente: "explorer", accion: `Lee ${h.cobro.id}: ${usd(h.cobro.monto)}; ${usd(h.cubiertoMes)} ya convertidos este mes`, resultado: "ok" });
 
-  const v = verificarCobro(h, await d.mcp.accountActivity());
+  const v = verificarCobro(h, await d.mcp.movimientos());
   traza.push({ agente: "shadow", accion: v.ok ? "Recalcula contra la fuente: coincide" : v.senales.map((s) => s.detalle).join(" "), resultado: v.ok ? "ok" : "riesgo" });
 
   const reparto = calcularReparto(h.cobro.monto, h.cubiertoMes, d.reglas);
@@ -79,7 +79,7 @@ export async function procesarCobroRapido(cobroId: string, d: DepsGranja): Promi
     return { tipo: "aviso", cobro: h.cobro, explicacion: t.explicarBajoUmbral(h.cobro.monto, d.reglas.umbralCobro), traza };
   }
 
-  const { tasa } = await d.mcp.exchangeFx("USDC/COLt");
+  const tasa = await d.mcp.tasaUsdColt(); // cotización de belo_preview_swap (USDC/COLt)
   const base = {
     id: d.nuevoId("prop"),
     llaveIdempotencia: d.nuevaLlave(),

@@ -21,8 +21,8 @@ export function ultimosMovimientos(movimientos: Movimiento[], limite: number): M
     .map((m) => ({ ...m }));
 }
 
-/** Lee account.activity del MCP y devuelve los últimos movimientos. */
-export async function leerMovimientos(mcp: Pick<McpBelo, "accountActivity">, limite: number): Promise<Movimiento[]> {
+/** Lee belo_list_transactions (vía el adaptador) y devuelve los últimos movimientos. */
+export async function leerMovimientos(mcp: Pick<McpBelo, "movimientos">, limite: number): Promise<Movimiento[]> {
   validarLimite(limite);
-  return ultimosMovimientos(await mcp.accountActivity(), limite);
+  return ultimosMovimientos(await mcp.movimientos(), limite);
 }

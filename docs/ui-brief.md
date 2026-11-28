@@ -29,17 +29,28 @@ No copiamos la app de Belo tal cual ni hacemos un banco genérico. La demo es un
 ## Pantallas (una tarjeta y un botón principal por pantalla)
 | # | Pantalla | Datos (mock) | Acciones |
 |---|---|---|---|
-| 0 | **Inicio al estilo Belo:** saldo por moneda (USDC y COP), últimos movimientos y barra de navegación. Las otras pestañas se ven pero no llevan a nada (o muestran "Próximamente"). La **tarjeta de Belo Zap** es la entrada a todo el flujo: primero "Configura tus reglas"; cuando llega el cobro, "Llegó tu cobro de USD 3.000, te propongo un reparto". Después de aprobar, el saldo se actualiza | `inicio.json` (por crear) | Abrir la tarjeta de Belo Zap |
+| 0 | **Inicio al estilo Belo:** saldo por moneda (USDC y COLt), últimos movimientos y barra de navegación. Las otras pestañas se ven pero no llevan a nada (o muestran "Próximamente"). La **tarjeta de Belo Zap** es la entrada a todo el flujo: primero "Configura tus reglas"; cuando llega el cobro, "Llegó tu cobro de USD 3.000, te propongo un reparto". Cuando Belo confirma la conversión, el saldo se actualiza | `saldos.json`, `movimientos.json` | Abrir la tarjeta de Belo Zap |
 | 1 | **Tus reglas:** impuestos %, ahorro %, gastos fijos del mes, límite para destinos nuevos y escudo de urgencia | `reglas.json` | Guardar; editar cada valor |
 | 2 | **Propuesta de reparto:** cobro recibido y reparto en 4 partes (impuestos, ahorro, convertir, libre), con la fuga evitada destacada. `simularCobro` devuelve un `ResultadoCobro`: si `tipo` es `"propuesta"` se muestra la propuesta; si es `"sin_propuesta"` (cobro bajo el umbral) va una tarjeta informativa; si es `"escalado"`, un aviso ámbar con las señales | `propuesta-pendiente.json`, `cobro-bajo-umbral.json`, `cobro-escalado.json` | **Aprobar** (principal) · Ajustar (vuelve a reglas y llama a `ajustar`) · Rechazar |
+| 2b | **Aprobación en Belo:** tras Aprobar, la operación queda `"esperando_aprobacion"`. Se muestra el link de Belo y un campo para el código del correo (ver "Aprobación en Belo" abajo) | `propuesta-esperando-aprobacion.json`, `escudo-esperando-aprobacion.json` | **Escribir el código** (`aprobarConCodigo`) · Abrir link |
 | 3 | **Confirmación + explicación:** qué se hizo, saldo resultante y "de dónde salió cada número" (traza de agentes) | `propuesta-confirmada.json`, `traza.json` | Ver detalle de la traza |
-| 4 | **Escudo, alerta:** el pedido sospechoso mostrado **como cita** (no como orden), las señales de riesgo en lista y la explicación | `escudo-bloqueado.json` | **Congelar tarjeta** · "Fui yo, revisar" |
+| 4 | **Escudo, alerta:** el pedido sospechoso mostrado **como cita** (no como orden), las señales de riesgo en lista y la explicación | `escudo-bloqueado.json` | **Congelar tarjeta** (simulado: el MCP real de Belo no lo tiene) · "Fui yo, revisar" |
 | 5 | **Escudo, envío normal:** el envío legítimo listo para aprobar. **Aprobar** llama a `aprobarEnvio(revision.id, revision.llaveIdempotencia)` y **Rechazar** a `rechazarEnvio(revision.id)`. Después de aprobar, vuelve a pedir saldos y movimientos | `escudo-ok.json`, `escudo-enviado.json` | **Aprobar** · Rechazar |
 | — | **Chat o caja de pedido** donde se escribe "mandale 300 a mi mamá" | — | Enviar |
 
 Cada pantalla necesita sus estados **vacío, cargando y error**. Si un estado llega como `desconocida`, el mensaje es "Estamos confirmando tu operación…", nunca "falló".
 
-**Inicio: ya está en el contrato.** `obtenerSaldos()` devuelve USDC en centavos, COP en pesos enteros y `totalEnUsd`, que lo calcula la lógica. `obtenerMovimientos(limite?)` devuelve los últimos movimientos, del más nuevo al más viejo. Mocks: `saldos.json` y `movimientos.json`. Después de aprobar, vuelve a pedir los saldos: ya reflejan la conversión. **Ningún saldo ni total se escribe ni se calcula en la UI.**
+**Inicio: ya está en el contrato.** `obtenerSaldos()` devuelve USDC en centavos, COLt en unidades enteras (1 COLt = 1 peso) y `totalEnUsd`, que lo calcula la lógica. `obtenerMovimientos(limite?)` devuelve los últimos movimientos, del más nuevo al más viejo. Mocks: `saldos.json` y `movimientos.json`. Cuando una operación llega a `"confirmada"`, vuelve a pedir los saldos: ya reflejan la conversión. **Ningún saldo ni total se escribe ni se calcula en la UI.**
+
+## Aprobación en Belo (así funciona el MCP real)
+En Belo, nada se mueve con un solo clic. **Aprobar** en Belo Zap hace que el agente cotice y confirme en Belo; después la persona aprueba en Belo con un código que le llega por correo. La UI lo muestra así:
+1. **Aprobar** (`aprobar` o `aprobarEnvio`) devuelve `estado: "esperando_aprobacion"` con `aprobacionBelo`: `link`, `venceEn` (15 minutos) y, **solo en la simulación**, `codigoDemo`. Mostrá: "Aprobá en Belo con el código que te llegó por correo", el link, una cuenta regresiva hasta `venceEn` y un campo para el código. En la demo, mostrá `codigoDemo` como si fuera el correo (por ejemplo: "Correo de Belo: tu código es 482913"), marcado como simulado.
+2. Al escribir el código, llamá a `aprobarConCodigo(id, codigo)`. Con un código incorrecto lanza error ("Código incorrecto"): mostralo en el campo y dejá reintentar. Si va bien, devuelve `"procesando"`.
+3. Llamá a `consultarOperacion(id)` cada 1 o 2 segundos mientras siga `"procesando"` (en la simulación se liquida en la primera consulta). Termina en `"confirmada"` (mostrá la pantalla 3 y volvé a pedir saldos y movimientos) o `"fallida"`.
+4. Si pasan los 15 minutos sin código, `consultarOperacion` devuelve `"cancelada"` con la explicación "El link de aprobación de Belo venció…": no se movió nada.
+5. `consultarOperacion` devuelve `{ tipo: "propuesta", propuesta }` o `{ tipo: "envio", revision }`, según la operación.
+
+**Lo simulado:** congelar la tarjeta y apartar impuestos y ahorro en alcancías no existen en el MCP actual de Belo. En la demo, congelar funciona como simulación; impuestos y ahorro quedan apartados en USDC y la traza lo dice. La conversión es USDC → **COLt** (el peso colombiano en Belo).
 
 ## Textos de la IA: primero la decisión, después el texto
 La IA solo redacta la explicación, y tarda entre 2 y 4 segundos. Nada espera por ella: los números, la decisión y los botones llegan al instante. El texto de la IA reemplaza a la plantilla cuando llega.
@@ -55,7 +66,7 @@ La IA solo redacta la explicación, y tarda entre 2 y 4 segundos. Nada espera po
 2. Luego llama a `completarRevision(revision.id)` y reemplaza `explicacion` cuando llegue.
 3. La IA puede **endurecer** la decisión: algo `"pendiente"` puede volver como `"bloqueada"` (por ejemplo, si leyó una cuenta nueva). Si pasa, cambia la tarjeta a alerta roja. Nunca pasa al revés: un bloqueo no se levanta.
 4. **Aprobar un envío** (`aprobarEnvio`) puede tardar lo que falte de la IA, porque espera su decisión final antes de mover plata: muestra "Enviando…" en el botón. Puede devolver:
-   - `"confirmada"`: el envío se hizo;
+   - `"esperando_aprobacion"`: el envío quedó pedido en Belo; sigue con "Aprobación en Belo";
    - `"bloqueada"`: las reglas actuales ya no lo permiten; se muestra como alerta;
    - `"desconocida"`: "Estamos confirmando tu operación…";
    - `"fallida"`: por ejemplo, sin saldo.
@@ -65,7 +76,7 @@ La IA solo redacta la explicación, y tarda entre 2 y 4 segundos. Nada espera po
 **Para las dos:** pedir el texto dos veces no llama dos veces a la IA, así que se puede llamar sin miedo, por ejemplo al volver a la pantalla. Sin key de IA, o si la IA falla o inventa una cifra, `completar…` devuelve la plantilla y la demo funciona igual. Los mocks no cambian: el texto completado tiene la misma forma que el inicial.
 
 ## Orden de la demo (así se presenta)
-Inicio → tarjeta de Belo Zap → Reglas → vuelve al inicio y llega el cobro → propuesta → Aprobar → confirmación con traza → inicio con el saldo actualizado → llega el pedido de estafa → alerta roja → Congelar → envío a mamá → Aprobar.
+Inicio → tarjeta de Belo Zap → Reglas → vuelve al inicio y llega el cobro → propuesta → Aprobar → código de Belo → confirmación con traza → inicio con el saldo actualizado → llega el pedido de estafa → alerta roja → Congelar → envío a mamá → Aprobar → código de Belo.
 
 Debe poder recorrerse **completo en menos de 2 minutos**, sin pantallas vacías.
 

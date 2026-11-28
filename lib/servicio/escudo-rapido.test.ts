@@ -35,15 +35,14 @@ describe("escudo rápido en el servicio", () => {
     const final = await svc.completarRevision(r.id);
     expect(final.explicacion).toBe(TEXTO_IA);
     expect(final.estado).toBe("bloqueada");
-    expect(svc.mcp.llamadas).not.toContain("ramp.fiat_crypto");
+    expect(svc.mcp.llamadas).not.toContain("belo_confirm_swap");
   });
 
   it("la IA arranca sola en segundo plano y se llama una sola vez aunque se pida dos veces", async () => {
     const { ia, soltar } = iaControlada();
     const svc = crear(almacenMemoria(), ia);
     const r = await svc.revisarEnvio(escenarios.pedidoEstafa.texto);
-    await Promise.resolve();
-    expect(ia.interpretarPedido).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(ia.interpretarPedido).toHaveBeenCalledTimes(1)); // arrancó sin que nadie la pida
     soltar();
     const [a, b] = await Promise.all([svc.completarRevision(r.id), svc.completarRevision(r.id)]);
     expect(a).toEqual(b);

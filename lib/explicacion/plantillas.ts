@@ -36,6 +36,13 @@ export const explicarFallida = (motivo: string) => `La operación no se hizo: ${
 
 export const explicarCancelada = () => "Rechazaste la propuesta. No se movió nada.";
 
+export const explicarEsperandoAprobacion = () =>
+  "Listo, lo pedí en Belo. Para terminar, abrí el link de aprobación de Belo y confirmá con el código que te llegó por correo. El link vence en 15 minutos; hasta entonces no se mueve nada.";
+
+export const explicarProcesando = () => "Aprobaste en Belo con tu código. Belo está procesando la operación.";
+
+export const explicarLinkVencido = () => "El link de aprobación de Belo venció y no se movió nada. Si todavía lo querés, pedilo de nuevo.";
+
 export const explicarEnvioConfirmado = (monto: Centavos, destino: string) =>
   `Listo: enviaste ${usd(monto)} a ${destino}. Quedó registrado en tus movimientos.`;
 

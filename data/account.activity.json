@@ -220,7 +220,7 @@
       "tipo": "envio",
       "monto": 8000,
       "moneda": "USDC",
-      "contraparte": "Laura (hermana, belotag $laurap)",
+      "contraparte": "Laura (belotag $laurap)",
       "canal": "belotag"
     },
     {
