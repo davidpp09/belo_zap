@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import escenarios from "@/data/escenarios.json";
-import type { ResultadoCobro } from "@/lib/contrato";
+import { AvisoCobro, type CobroSinPropuesta } from "@/components/cobro/AvisoCobro";
 import { ListaMovimientos } from "@/components/inicio/ListaMovimientos";
 import { InicioCargando } from "@/components/inicio/InicioCargando";
 import { NavInferior } from "@/components/inicio/NavInferior";
@@ -14,22 +15,23 @@ import { leerInicio } from "./_datos/inicio";
 import { useAccion } from "./_hooks/useAccion";
 import { useCarga } from "./_hooks/useCarga";
 
-function idDeResultado(resultado: ResultadoCobro): string {
-  return resultado.tipo === "propuesta"
-    ? resultado.propuesta.id
-    : resultado.operacionId;
-}
-
 export default function Inicio() {
   const router = useRouter();
   const { carga, reintentar } = useCarga(() => leerInicio(), "inicio");
   const cobro = useAccion();
+  const [aviso, setAviso] = useState<CobroSinPropuesta | null>(null);
 
   async function simularCobro() {
+    setAviso(null);
     const resultado = await cobro.ejecutar((servicio) =>
       servicio.simularCobro(escenarios.cobroDemo.monto),
     );
-    if (resultado) router.push(`/propuesta/${idDeResultado(resultado)}`);
+    if (!resultado) return;
+    if (resultado.tipo === "propuesta") {
+      router.push(`/propuesta/${resultado.propuesta.id}`);
+    } else {
+      setAviso(resultado);
+    }
   }
 
   return (
@@ -46,6 +48,8 @@ export default function Inicio() {
           simulando={cobro.enCurso}
           error={cobro.error}
         />
+
+        {aviso && <AvisoCobro resultado={aviso} />}
 
         {carga.estado === "listo" && (
           <ListaMovimientos movimientos={carga.datos.movimientos} />
