@@ -36,6 +36,7 @@ export interface MetaGuardada {
   creada: string;
   cancelada: boolean;
   aportes: Record<string, number>; // id de propuesta → centavos apartados
+  plan?: { cobrosPorMes: number; historialCorto: boolean; cobrosPlaneados: number }; // fijado al crear la meta
 }
 
 export interface EstadoApp {
@@ -49,7 +50,7 @@ export interface EstadoApp {
   colaFallos: FalloEnCola[];
   trazas: Record<string, PasoTraza[]>;
   belo: SnapshotBelo; // simulación del MCP de Belo: transacciones, cotizaciones, códigos, tarjeta
-  cotizaciones: Record<string, CotizacionConversion>; // última cotización de Belo de cada propuesta (vence en ~30 s)
+  cotizaciones: Record<string, CotizacionConversion>; // última cotización de Belo de cada propuesta (vence a los 65 s)
   contador: number;   // para IDs legibles: prop_001, esc_002…
   meta?: MetaGuardada; // Metas: opcional, así el estado guardado antes sigue sirviendo
 }
@@ -105,7 +106,10 @@ function metaSegura(m: unknown): MetaGuardada | undefined {
   const aportes = Object.fromEntries(
     Object.entries(objeto(m.aportes)).filter(([, v]) => Number.isSafeInteger(v) && (v as number) >= 0),
   ) as Record<string, number>;
-  return { id: m.id, nombre: m.nombre, monto: m.monto as number, fechaLimite: m.fechaLimite, creada: m.creada, cancelada: m.cancelada === true, aportes };
+  const p = objeto(m.plan);
+  const plan = typeof p.cobrosPorMes === "number" && Number.isSafeInteger(p.cobrosPlaneados)
+    ? { cobrosPorMes: p.cobrosPorMes, historialCorto: p.historialCorto === true, cobrosPlaneados: p.cobrosPlaneados as number } : undefined;
+  return { id: m.id, nombre: m.nombre, monto: m.monto as number, fechaLimite: m.fechaLimite, creada: m.creada, cancelada: m.cancelada === true, aportes, ...(plan ? { plan } : {}) };
 }
 
 export function cargarEstado(almacen: Almacen): EstadoApp {

@@ -11,6 +11,11 @@ export interface EntradaAporte {
   fechaLimite: string;
   patrones: PatronesFlujo;
   reglas: Reglas;
+  /**
+   * El plan fijado al crear la meta. Sin él, cada cobro simulado cambia los patrones y el aporte se achica.
+   * Los cobros esperados son los planeados menos los ya aportados, sin pasar de lo que da el calendario.
+   */
+  plan?: { cobrosPorMes: number; historialCorto: boolean; cobrosPlaneados: number; cobrosHechos: number };
 }
 
 export interface Aporte {
@@ -23,7 +28,14 @@ export interface Aporte {
 
 const techo = (a: number, b: number) => dividirPiso(a + b - 1, b);
 
-export function calcularAporte({ falta, hoy, fechaLimite, patrones, reglas }: EntradaAporte): Aporte {
+/** Cobros que caben hasta la fecha según el ritmo (con historial corto, uno por mes). Nunca menos de 1. */
+export function cobrosPorCalendario(diasRestantes: number, ritmo: { cobrosPorMes: number; historialCorto: boolean }): number {
+  if (diasRestantes === 0) return 1;
+  if (ritmo.historialCorto) return Math.max(techo(diasRestantes, 30), 1);
+  return Math.max(dividirPiso(Math.round(ritmo.cobrosPorMes * 10) * diasRestantes, 300), 1);
+}
+
+export function calcularAporte({ falta, hoy, fechaLimite, patrones, reglas, plan }: EntradaAporte): Aporte {
   const r = validarReglas(reglas);
   const diasRestantes = Math.max(diasEntre(hoy, fechaLimite), 0);
   const ingreso = patrones.ingresoMensual;
@@ -32,9 +44,8 @@ export function calcularAporte({ falta, hoy, fechaLimite, patrones, reglas }: En
 
   if (falta <= 0) return { diasRestantes, cobrosEsperados: 0, aportePorCobro: 0, capacidadMensual, alcanzable: true };
 
-  const cobrosEsperados = diasRestantes === 0 ? 1
-    : patrones.historialCorto ? Math.max(techo(diasRestantes, 30), 1)
-    : Math.max(dividirPiso(Math.round(patrones.cobrosPorMes * 10) * diasRestantes, 300), 1);
+  const porCalendario = cobrosPorCalendario(diasRestantes, plan ?? patrones);
+  const cobrosEsperados = plan ? Math.max(Math.min(porCalendario, plan.cobrosPlaneados - plan.cobrosHechos), 1) : porCalendario;
 
   const alcanzable = diasRestantes > 0 && !patrones.historialCorto && capacidadMensual > 0
     && dividirPiso(capacidadMensual * diasRestantes, 30) >= falta;

@@ -3,7 +3,7 @@
 import type { Centavos, EstadoMeta, Meta, Movimiento, NuevaMeta, PatronesFlujo, PreviewPixMeta, PropuestaReparto, Reglas } from "@/lib/contrato";
 import { asegurarEntero } from "@/lib/dinero/centavos";
 import { explicarMeta } from "@/lib/explicacion/metas";
-import { calcularAporte } from "@/lib/metas/aporte";
+import { calcularAporte, cobrosPorCalendario } from "@/lib/metas/aporte";
 import { dia, diasEntre } from "@/lib/metas/fechas";
 import { calcularPatrones } from "@/lib/metas/patrones";
 import { previewPix } from "@/lib/metas/pix";
@@ -46,9 +46,13 @@ export class GestorMetas {
     if (diasEntre(this.hoy(), datos.fechaLimite) <= 0) throw new RangeError("La fecha de la meta tiene que ser en el futuro");
     if (await this.activa()) throw new Error("Ya tienes una meta activa: cancélala o cúmplela antes de crear otra");
 
+    // El plan se fija hoy: los cobros simulados después no cambian el ritmo con que se calculó el aporte.
+    const patrones = await this.patrones();
+    const ritmo = { cobrosPorMes: patrones.cobrosPorMes, historialCorto: patrones.historialCorto };
     const meta: MetaGuardada = {
       id: this.c.nuevoId("meta"), nombre, monto: datos.monto, fechaLimite: datos.fechaLimite,
       creada: new Date(this.c.ahora()).toISOString(), cancelada: false, aportes: {},
+      plan: { ...ritmo, cobrosPlaneados: cobrosPorCalendario(diasEntre(this.hoy(), datos.fechaLimite), ritmo) },
     };
     this.c.fijarMeta(meta);
     this.c.guardar();
@@ -109,10 +113,11 @@ export class GestorMetas {
     const falta = Math.max(m.monto - apartado, 0);
     const patrones = await this.patrones();
     const hoy = this.hoy();
-    const aporte = calcularAporte({ falta, hoy, fechaLimite: m.fechaLimite, patrones, reglas: this.c.reglas() });
+    const plan = m.plan ? { ...m.plan, cobrosHechos: Object.keys(m.aportes).length } : undefined;
+    const aporte = calcularAporte({ falta, hoy, fechaLimite: m.fechaLimite, patrones, reglas: this.c.reglas(), plan });
     const estado: EstadoMeta = m.cancelada ? "cancelada" : estadoDeMeta({ monto: m.monto, apartado, creada: m.creada, fechaLimite: m.fechaLimite, hoy });
     const aportePorCobro = estado === "a_tiempo" || estado === "atrasada" ? aporte.aportePorCobro : 0;
     const datos = { nombre: m.nombre, monto: m.monto, apartado, falta, aportePorCobro, alcanzable: aporte.alcanzable, estado, fechaLimite: m.fechaLimite };
-    return { id: m.id, creada: m.creada, ...datos, explicacion: explicarMeta({ ...datos, patrones }), evidencia: patrones.evidencia };
+    return { id: m.id, creada: m.creada, ...datos, explicacion: explicarMeta({ ...datos, patrones: m.plan ? { ...patrones, ...m.plan } : patrones }), evidencia: patrones.evidencia };
   }
 }

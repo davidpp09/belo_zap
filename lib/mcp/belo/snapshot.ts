@@ -4,7 +4,7 @@ import type { TransaccionBelo } from "./tipos";
 export interface Cotizacion {
   id: string;                        // uuid, como el real
   tipo: "swap" | "transfer";
-  expiresAt: string;                 // ~30 s después de cotizar
+  expiresAt: string;                 // 65 s después de cotizar
   usdc: number;                      // delta en centésimos de USDC al liquidarse (negativo si sale)
   colt: number;                      // delta en centésimos de COLt al liquidarse
   metadata: Record<string, string>;  // swap: pairCode, type, price, baseAmount, quoteAmount · transfer: address, addressType

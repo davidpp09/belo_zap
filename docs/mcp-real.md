@@ -14,7 +14,7 @@ Fuente: guía "belo para agentes: cómo conectar el MCP (hackathon 27/11)" y el 
 2. El agente confirma (`belo_confirm_*` con `transactionId` = el `id` del preview). La transacción queda en `awaiting_approval` con un **link de aprobación de Belo**.
 3. La persona abre el link: ve destino, monto y comisión, y confirma con un **código que le llega por correo**.
 4. Estado: `awaiting_approval` → `pending` → `success` | `failed` (se consulta con `belo_get_transaction`).
-5. El link vence a los **15 minutos**. La cotización es otra cosa: su precio se renueva cada ~30 s (ver "Respuesta de `belo_preview_swap`").
+5. El link vence a los **15 minutos**. La cotización es otra cosa: vence a los ~65 s (medido el 28 nov 2026 con la cuenta real) (ver "Respuesta de `belo_preview_swap`").
 
 ## Herramientas (18)
 ### Lectura
@@ -56,15 +56,15 @@ Pedido: `pairCode: "USDC/MEXt"`, `type: "BUY"`, `quoteCurrency: "MEXt"`, `quoteA
 
 - **`pairCode`:** primero la cripto (la base) y después la moneda local: `USDC/MEXt`.
 - **`type: BUY`:** comprar la base (USDC) pagando con la moneda local. `quoteCurrency` es la moneda en la que va `quoteAmount` (acá, MEXt).
-- **`price`:** moneda local por 1 USDC, con muchos decimales (18). **Se renueva cada ~30 s.**
+- **`price`:** moneda local por 1 USDC, con muchos decimales (18). **La cotización vence a los ~65 s** (medido con la cuenta real; antes suponíamos 30 s).
 - **Montos:** `quoteAmount` es lo pedido, tal como se envió (`"20"`). `baseAmount` es la otra punta, en USDC con 6 decimales: `baseAmount = quoteAmount / price` (20 / 19,9167 = 1,004183).
 - **Sin `fee`:** la comisión parece incluida en el precio.
 - **`status: "pending"`:** es el estado de la cotización, no de una transacción. El `id` es un uuid y es el `transactionId` para `belo_confirm_swap`.
 - **Para Andrea:** `pairCode: "USDC/COLt"`, `type: "SELL"`, `quoteCurrency: "USDC"`, `quoteAmount` = USDC que vende. **Supuesto (no observado):** `baseAmount` es lo que recibe en COLt (`quoteAmount × price`), por simetría con el BUY.
 - **En Belo Zap:**
-  - El simulador devuelve esta misma forma (uuid, `status`, `price` con 18 decimales, sin `fee`) y la cotización vence a los 30 s; el link de aprobación, a los 15 min. Soporta el SELL de Andrea y el BUY observado.
+  - El simulador devuelve esta misma forma (uuid, `status`, `price` con 18 decimales, sin `fee`) y la cotización vence a los 65 s, como la real; el link de aprobación, a los 15 min. Soporta el SELL de Andrea y el BUY observado.
   - El adaptador lee los decimales en forma exacta (BigInt): la tasa de la estimación se redondea a 2 decimales y lo que se recibe sale de `baseAmount`, en COLt enteros.
-  - **La propuesta muestra la cotización real** (los COLt de `baseAmount`) y se guarda. Al aprobar dentro de los 30 s se confirma esa misma cotización. Si venció, se pide una nueva para la misma operación (misma llave) y se actualizan los montos. Con un cambio de 2 % o menos se sigue al link sin preguntar; con más de 2 %, la propuesta vuelve a `"pendiente"` con los montos nuevos y la persona aprueba de nuevo.
+  - **La propuesta muestra la cotización real** (los COLt de `baseAmount`) y se guarda. Al aprobar dentro de los 65 s se confirma esa misma cotización. Si venció, se pide una nueva para la misma operación (misma llave) y se actualizan los montos. Con un cambio de 2 % o menos se sigue al link sin preguntar; con más de 2 %, la propuesta vuelve a `"pendiente"` con los montos nuevos y la persona aprueba de nuevo.
 
 ### Errores (observado el 28 nov 2026)
 - **`belo_preview_swap` sin saldo:** el preview **valida el saldo antes de cotizar** y responde un error de **texto plano (no JSON)** en tres partes:
