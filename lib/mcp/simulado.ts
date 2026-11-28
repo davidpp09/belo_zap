@@ -7,7 +7,7 @@ import type { Centavos, Movimiento } from "@/lib/contrato";
 import { convertirEnCop } from "@/lib/dinero/conversion";
 import { asegurarEntero } from "@/lib/dinero/centavos";
 import { ErrorConexion } from "@/lib/operaciones/reintentos";
-import type { McpBelo, RespuestaSaldos, ResultadoRamp, SnapshotMcp } from "./tipos";
+import type { McpBelo, RespuestaSaldos, ResultadoEnvio, ResultadoRamp, SnapshotMcp } from "./tipos";
 
 const BASE = actividad.movimientos as Movimiento[];
 const SALDO_USDC_BASE = saldos.saldos.find((s) => s.moneda === "USDC")?.disponible ?? 0;
@@ -17,15 +17,15 @@ const PASO_MS = 5 * 60 * 1000;
 
 export type Falla = "antes" | "despues";
 
-export const snapshotVacio = (): SnapshotMcp => ({ movimientosNuevos: [], tarjetaCongelada: false, rampHechas: {} });
+export const snapshotVacio = (): SnapshotMcp => ({ movimientosNuevos: [], tarjetaCongelada: false, rampHechas: {}, enviosHechos: {} });
 
 export class McpSimulado implements McpBelo {
   readonly llamadas: string[] = [];
   private fallas: Falla[] = [];
   private s: SnapshotMcp;
 
-  constructor(snapshot: SnapshotMcp = snapshotVacio()) {
-    this.s = structuredClone(snapshot);
+  constructor(snapshot: Partial<SnapshotMcp> = snapshotVacio()) {
+    this.s = { ...snapshotVacio(), ...structuredClone(snapshot) };
   }
 
   exportar(): SnapshotMcp {
@@ -79,6 +79,24 @@ export class McpSimulado implements McpBelo {
       llaveIdempotencia, movimientoId: mov.id, montoUsd, tasa: fx.tasa, recibidoCop: convertirEnCop(montoUsd, fx.tasa),
     };
     this.s.rampHechas[llaveIdempotencia] = r;
+    if (falla === "despues") throw new ErrorConexion("Se cortó la conexión antes de la respuesta");
+    return { ...r };
+  }
+
+  async transferSend({ llaveIdempotencia, monto, destino }: { llaveIdempotencia: string; monto: Centavos; destino: string }): Promise<ResultadoEnvio> {
+    this.llamadas.push("transfer.send");
+    const falla = this.fallas.shift();
+    if (falla === "antes") throw new ErrorConexion("Sin conexión con Belo");
+    const previo = this.s.enviosHechos[llaveIdempotencia];
+    if (previo) return { ...previo };
+
+    asegurarEntero(monto, "El monto a enviar");
+    if (monto === 0) throw new Error("El monto a enviar debe ser mayor que cero");
+    if (monto > this.saldoUsdc()) throw new Error("Saldo USDC insuficiente para enviar");
+    const canal = destino.includes("belotag") ? "belotag" : "transferencia";
+    const mov = this.agregar({ tipo: "envio", monto, moneda: "USDC", contraparte: destino, canal });
+    const r: ResultadoEnvio = { llaveIdempotencia, movimientoId: mov.id, monto, destino };
+    this.s.enviosHechos[llaveIdempotencia] = r;
     if (falla === "despues") throw new ErrorConexion("Se cortó la conexión antes de la respuesta");
     return { ...r };
   }

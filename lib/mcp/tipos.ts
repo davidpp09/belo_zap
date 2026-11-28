@@ -16,6 +16,13 @@ export interface ResultadoRamp {
   tasa: number;
 }
 
+export interface ResultadoEnvio {
+  llaveIdempotencia: string;
+  movimientoId: string;
+  monto: Centavos;
+  destino: string;
+}
+
 export type EstadoTarjeta = "activa" | "congelada";
 
 export interface McpBelo {
@@ -29,6 +36,8 @@ export interface McpBelo {
   rampFiatCrypto(p: { llaveIdempotencia: string; montoUsd: Centavos }): Promise<ResultadoRamp>;
   /** transaction.approve: registra la aprobación explícita de la persona. */
   transactionApprove(p: { llaveIdempotencia: string; operacionId: string }): Promise<{ aprobada: true }>;
+  /** transfer.send (simulado: no está en el MCP V1 público). Envía USDC. Idempotente por llave. */
+  transferSend(p: { llaveIdempotencia: string; monto: Centavos; destino: string }): Promise<ResultadoEnvio>;
   /** card.manage */
   cardManage(accion: "estado" | "congelar"): Promise<{ estado: EstadoTarjeta }>;
 }
@@ -38,4 +47,5 @@ export interface SnapshotMcp {
   movimientosNuevos: Movimiento[];
   tarjetaCongelada: boolean;
   rampHechas: Record<string, ResultadoRamp>;
+  enviosHechos: Record<string, ResultadoEnvio>;
 }

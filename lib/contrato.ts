@@ -81,7 +81,12 @@ export type SenalRiesgo =
 /** Resultado del escudo ante un pedido de envío (pantalla 4). */
 export interface RevisionEscudo {
   id: string;
-  estado: Extract<EstadoOperacion, "bloqueada" | "pendiente">;
+  llaveIdempotencia: string;  // se manda en aprobarEnvio; aprobar dos veces no envía dos veces
+  /**
+   * "bloqueada" o "pendiente" al revisar; tras aprobarEnvio: "confirmada", "fallida" o "desconocida";
+   * tras rechazarEnvio: "cancelada". Una "bloqueada" nunca se aprueba.
+   */
+  estado: Exclude<EstadoOperacion, "creada">;
   pedido: {
     textoOriginal: string;  // se muestra como dato, nunca se ejecuta como orden
     monto: Centavos;
@@ -141,6 +146,13 @@ export interface ApiBeloZap {
    * La IA puede endurecer la decisión (pendiente → bloqueada), nunca ablandarla. Una sola llamada.
    */
   completarRevision(revisionId: string): Promise<RevisionEscudo>;
+  /**
+   * Aprueba un envío "pendiente" (nunca uno "bloqueado"). Espera la decisión final de la IA y revisa
+   * las reglas vigentes: si ya no se cumplen, devuelve la revisión "bloqueada" sin enviar. Idempotente.
+   */
+  aprobarEnvio(revisionId: string, llaveIdempotencia: string): Promise<RevisionEscudo>;
+  /** Cancela un envío "pendiente". Rechazar dos veces no cambia nada; una "bloqueada" no se rechaza. */
+  rechazarEnvio(revisionId: string): Promise<RevisionEscudo>;
   congelarTarjeta(): Promise<{ congelada: boolean }>;
   obtenerTraza(operacionId: string): Promise<PasoTraza[]>;
   /** Saldos por moneda y total en USD (pantalla 0 y saldo resultante de la pantalla 3). */
