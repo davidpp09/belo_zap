@@ -14,13 +14,14 @@ Hackathon 30X · Reto Belo · Banca agéntica. La demo desplegada usa datos 100 
 Lee los saldos y movimientos de una cuenta real de Belo y cotiza con su precio. **Nunca confirma operaciones: la plata no se mueve.**
 
 1. En `.env.local`: `BELO_MODO_REAL=1`. No se configura en Vercel.
-2. `npm run dev` y abre `http://localhost:3000/api/belo/login`. La persona inicia sesión en Belo y acepta los permisos de lectura.
+2. `npm run dev` (escucha solo en `127.0.0.1`) y abre `http://127.0.0.1:3000/api/belo/login`. La persona inicia sesión en Belo y acepta los permisos de lectura.
 3. La sesión queda en `.belo/sesion.json` (ignorado por git), solo en el servidor local.
 
 Cómo está protegido:
 - **Lista cerrada de herramientas** ([lib/belo-real/herramientas.ts](lib/belo-real/herramientas.ts)): solo `belo_get_balances`, `belo_list_transactions`, `belo_preview_swap` y `belo_preview_transfer`. Cualquier otra, sobre todo `belo_confirm_*`, lanza un error. Hay un test que lo verifica.
 - **Permisos mínimos:** el login pide solo scopes de lectura, sin `swaps:execute` ni `transfers:initiate`.
-- **Solo local:** las rutas `/api/belo/*` responden 404 si falta `BELO_MODO_REAL=1` o si la petición no viene de localhost.
+- **Solo local:** las rutas `/api/belo/*` responden 404 si falta `BELO_MODO_REAL=1` o si la petición no viene de localhost. `npm run dev` escucha solo en `127.0.0.1`, así que nadie de la misma red llega al servidor. `npm run dev:red` (para probar desde el celular) escucha en toda la red: **nunca lo uses con `BELO_MODO_REAL=1`**.
+- **Ninguna otra página puede usar la sesión:** si la petición trae un `Origin` que no es local, responde 403; los POST tienen que ser JSON y traer `Origin` local.
 - **El navegador nunca habla con Belo** ni ve el token: todo pasa por las rutas del servidor local.
 - **Datos personales:** los nombres de contrapartes y las direcciones no salen del servidor; las direcciones van enmascaradas.
 - **Respaldo:** si la conexión falla, la app sigue con el simulador y lo avisa.
