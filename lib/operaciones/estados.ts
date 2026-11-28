@@ -3,7 +3,7 @@ import type { EstadoOperacion } from "@/lib/contrato";
 
 const TRANSICIONES: Record<EstadoOperacion, readonly EstadoOperacion[]> = {
   creada: ["pendiente", "bloqueada", "cancelada"],
-  pendiente: ["confirmada", "fallida", "cancelada", "desconocida"],
+  pendiente: ["confirmada", "fallida", "cancelada", "desconocida", "bloqueada"], // el escudo puede frenar antes de aprobar
   desconocida: ["confirmada", "fallida"], // se revalida; un corte de red no es un fallo
   confirmada: [],
   fallida: [],
