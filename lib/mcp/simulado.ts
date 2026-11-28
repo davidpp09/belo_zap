@@ -7,7 +7,7 @@ import type { Centavos, Movimiento } from "@/lib/contrato";
 import { convertirEnCop } from "@/lib/dinero/conversion";
 import { asegurarEntero } from "@/lib/dinero/centavos";
 import { ErrorConexion } from "@/lib/operaciones/reintentos";
-import type { McpBelo, ResultadoRamp, Saldo, SnapshotMcp } from "./tipos";
+import type { McpBelo, RespuestaSaldos, ResultadoRamp, SnapshotMcp } from "./tipos";
 
 const BASE = actividad.movimientos as Movimiento[];
 const SALDO_USDC_BASE = saldos.saldos.find((s) => s.moneda === "USDC")?.disponible ?? 0;
@@ -49,11 +49,15 @@ export class McpSimulado implements McpBelo {
     return structuredClone([...BASE, ...this.s.movimientosNuevos]);
   }
 
-  async accountBalances(): Promise<Saldo[]> {
+  async accountBalances(): Promise<RespuestaSaldos> {
     this.llamadas.push("account.balances");
     let cop = SALDO_COP_BASE;
     for (const r of Object.values(this.s.rampHechas)) cop += r.recibidoCop;
-    return [{ moneda: "USDC", disponible: this.saldoUsdc() }, { moneda: "COP", disponible: cop }];
+    const ultimo = this.s.movimientosNuevos.at(-1)?.fecha;
+    return {
+      saldos: [{ moneda: "USDC", disponible: this.saldoUsdc() }, { moneda: "COP", disponible: cop }],
+      actualizado: ultimo && ultimo > saldos.actualizado ? ultimo : saldos.actualizado,
+    };
   }
 
   async exchangeFx(par: "USD/COP") {

@@ -131,4 +131,6 @@ export interface ApiBeloZap {
   revisarEnvio(texto: string): Promise<RevisionEscudo>;
   congelarTarjeta(): Promise<{ congelada: boolean }>;
   obtenerTraza(operacionId: string): Promise<PasoTraza[]>;
+  /** Saldos por moneda y total en USD (pantalla 0 y saldo resultante de la pantalla 3). */
+  obtenerSaldos(): Promise<Saldos>;
 }

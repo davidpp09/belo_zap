@@ -3,7 +3,7 @@ import { ErrorConexion } from "@/lib/operaciones/reintentos";
 import { McpSimulado } from "./simulado";
 
 const usdc = async (mcp: McpSimulado) =>
-  (await mcp.accountBalances()).find((s) => s.moneda === "USDC")?.disponible;
+  (await mcp.accountBalances()).saldos.find((s) => s.moneda === "USDC")?.disponible;
 
 describe("McpSimulado: lecturas", () => {
   it("account.activity devuelve los 40 movimientos de data/ como copia", async () => {

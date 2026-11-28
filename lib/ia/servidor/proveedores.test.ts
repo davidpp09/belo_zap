@@ -8,34 +8,40 @@ const lectura = { montoUsd: 1500, destinoTipo: "cuenta_nueva", contacto: null, c
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status });
 const pedidoRedaccion = { tipo: "propuesta" as const, plantilla: "Base.", hechos: { cobro: "USD 3.000" } };
 
-describe("adaptador OpenAI (por defecto, Chat Completions simulada)", () => {
-  const respuestaOk = (contenido: string | null, finish = "stop", refusal: string | null = null) =>
-    json({ choices: [{ index: 0, finish_reason: finish, message: { role: "assistant", content: contenido, refusal } }] });
+describe("adaptador OpenAI (por defecto, Responses API simulada)", () => {
+  const mensaje = (content: unknown[]) => ({ type: "message", role: "assistant", status: "completed", content });
+  const respuestaOk = (texto: string) => json({
+    id: "resp_1", status: "completed", error: null, incomplete_details: null,
+    output: [{ type: "reasoning", summary: [] }, mensaje([{ type: "output_text", text: texto, annotations: [] }])],
+  });
 
-  it("pide salida estructurada estricta (json_schema) con el mini más reciente", async () => {
+  it("usa gpt-6-luna, effort none y salida estructurada estricta en text.format", async () => {
     const f = vi.fn(async () => respuestaOk(JSON.stringify(lectura)));
     expect(await crearProveedorOpenai({ apiKey: "clave-oa", fetch: f as typeof fetch }).interpretarPedido("x", ["Mamá"])).toEqual(lectura);
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.openai.com/v1/chat/completions");
+    expect(url).toBe("https://api.openai.com/v1/responses");
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer clave-oa");
     const body = JSON.parse(init.body as string);
-    expect(MODELO_OPENAI).toBe("gpt-5.4-mini");
-    expect(body.model).toBe("gpt-5.4-mini");
-    expect(body.response_format.type).toBe("json_schema");
-    expect(body.response_format.json_schema.strict).toBe(true);
-    const schema = body.response_format.json_schema.schema;
-    expect(schema.additionalProperties).toBe(false);
-    expect([...schema.required].sort()).toEqual(Object.keys(schema.properties).sort());
-    expect(body.max_completion_tokens).toBeGreaterThan(0);
-    expect(body).not.toHaveProperty("temperature");
-    expect(body).not.toHaveProperty("max_tokens");
+    expect(MODELO_OPENAI).toBe("gpt-6-luna");
+    expect(body.model).toBe("gpt-6-luna");
+    expect(body.reasoning).toEqual({ effort: "none" });
+    expect(body.store).toBe(false);
+    expect(body.input[0]).toMatchObject({ role: "system" });
+    expect(body.input[1]).toMatchObject({ role: "user" });
+    const formato = body.text.format;
+    expect(formato).toMatchObject({ type: "json_schema", name: "interpretacion_pedido", strict: true });
+    expect(formato.schema.additionalProperties).toBe(false);
+    expect([...formato.schema.required].sort()).toEqual(Object.keys(formato.schema.properties).sort());
+    expect(body.max_output_tokens).toBeGreaterThan(0);
+    for (const prohibido of ["temperature", "response_format", "messages", "max_tokens"]) expect(body).not.toHaveProperty(prohibido);
   });
 
-  it("lanza ante rechazo, corte, contenido vacío, HTTP de error o JSON fuera del esquema", async () => {
+  it("lanza ante rechazo, incompleto, error, sin texto, HTTP de error o JSON fuera del esquema", async () => {
     for (const r of [
-      respuestaOk(null, "stop", "No puedo ayudar con eso."),
-      respuestaOk(JSON.stringify(lectura), "length"),
-      respuestaOk(JSON.stringify(lectura), "content_filter"),
+      json({ status: "completed", error: null, output: [mensaje([{ type: "refusal", refusal: "No puedo ayudar con eso." }])] }),
+      json({ status: "incomplete", incomplete_details: { reason: "max_output_tokens" }, output: [] }),
+      json({ status: "failed", error: { code: "server_error", message: "x" }, output: [] }),
+      json({ status: "completed", error: null, output: [{ type: "reasoning", summary: [] }] }),
       respuestaOk("  "),
       respuestaOk(JSON.stringify({ montoUsd: "mucho" })),
       json({ error: { message: "bad key sk-x" } }, 401),
@@ -45,13 +51,14 @@ describe("adaptador OpenAI (por defecto, Chat Completions simulada)", () => {
     }
   });
 
-  it("redacta sin response_format y respeta IA_MODELO", async () => {
+  it("redacta sin text.format y respeta IA_MODELO (alternativa gpt-6.1-terra)", async () => {
     const f = vi.fn(async () => respuestaOk(" Texto. "));
-    const p = crearProveedorOpenai({ apiKey: "k", modelo: "gpt-6-luna", fetch: f as typeof fetch });
+    const p = crearProveedorOpenai({ apiKey: "k", modelo: "gpt-6.1-terra", fetch: f as typeof fetch });
     expect(await p.redactarExplicacion(pedidoRedaccion)).toBe("Texto.");
     const body = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(body.model).toBe("gpt-6-luna");
-    expect(body).not.toHaveProperty("response_format");
+    expect(body.model).toBe("gpt-6.1-terra");
+    expect(body.reasoning).toEqual({ effort: "none" });
+    expect(body).not.toHaveProperty("text");
   });
 });
 
