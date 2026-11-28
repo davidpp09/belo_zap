@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import type { OAuthClientInformationMixed, OAuthClientMetadata, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { SCOPES_BELO } from "./permisos";
-import { guardarSesion, leerSesion } from "./sesion";
+import { borrarSesion, guardarSesion, leerSesion } from "./sesion";
 
 export class ProveedorOAuthBelo implements OAuthClientProvider {
   private urlAutorizacion?: URL;
@@ -61,6 +61,17 @@ export class ProveedorOAuthBelo implements OAuthClientProvider {
 
   async saveCodeVerifier(verificador: string): Promise<void> {
     await guardarSesion({ verificador });
+  }
+
+  /**
+   * El SDK la llama si Belo rechaza la renovación (invalid_grant) o el cliente. Sin token, /api/belo/estado
+   * dice "no conectado" y la UI ofrece volver a conectar, en vez de fallar en cada lectura.
+   */
+  async invalidateCredentials(alcance: "all" | "client" | "tokens" | "verifier" | "discovery"): Promise<void> {
+    if (alcance === "all") return borrarSesion();
+    if (alcance === "tokens") return guardarSesion({ tokens: undefined });
+    if (alcance === "verifier") return guardarSesion({ verificador: undefined });
+    if (alcance === "client") return guardarSesion({ cliente: undefined, redirectRegistrado: undefined, scopesRegistrados: undefined });
   }
 
   async codeVerifier(): Promise<string> {
