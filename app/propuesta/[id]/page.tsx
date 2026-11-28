@@ -11,6 +11,7 @@ import { Encabezado } from "@/components/ui/Encabezado";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { useAccion } from "../../_hooks/useAccion";
 import { useCarga } from "../../_hooks/useCarga";
+import { useTextoIa } from "./useTextoIa";
 
 async function leerPropuesta(servicio: ServicioBeloZap, id: string): Promise<PropuestaReparto> {
   const propuesta = await servicio.obtenerPropuesta(id);
@@ -24,6 +25,7 @@ export default function Propuesta() {
   const aprobacion = useAccion();
   const rechazo = useAccion();
   const revalidacion = useAccion();
+  const redactando = useTextoIa(carga, setCarga);
 
   async function actualizar(
     accion: ReturnType<typeof useAccion>,
@@ -44,7 +46,7 @@ export default function Propuesta() {
 
       {carga.estado === "listo" && (
         <>
-          <DetallePropuesta propuesta={carga.datos} />
+          <DetallePropuesta propuesta={carga.datos} redactando={redactando} />
 
           {carga.datos.estado === "pendiente" ? (
             <AccionesPropuesta

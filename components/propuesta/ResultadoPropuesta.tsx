@@ -1,9 +1,11 @@
-import { CircleCheck, CircleX, Clock, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleX, Clock, Mail, type LucideIcon } from "lucide-react";
 import type { EstadoOperacion, PropuestaReparto } from "@/lib/contrato";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { Evidencia } from "./Evidencia";
 
 const estados: Partial<Record<EstadoOperacion, { titulo: string; icono: LucideIcon; tono: string }>> = {
+  esperando_aprobacion: { titulo: "Falta aprobarlo en Belo", icono: Mail, tono: "text-ambar" },
+  procesando: { titulo: "Belo está procesando la conversión", icono: Clock, tono: "text-ambar" },
   confirmada: { titulo: "Listo, se hizo el reparto", icono: CircleCheck, tono: "text-menta" },
   cancelada: { titulo: "Rechazaste la propuesta", icono: CircleX, tono: "text-texto-suave" },
   desconocida: { titulo: "Estamos confirmando tu operación…", icono: Clock, tono: "text-ambar" },

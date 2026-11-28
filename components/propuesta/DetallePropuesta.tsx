@@ -1,11 +1,17 @@
 import type { PropuestaReparto } from "@/lib/contrato";
+import { TextoIa } from "@/components/ui/TextoIa";
 import { BarraReparto } from "./BarraReparto";
 import { CobroRecibido } from "./CobroRecibido";
 import { Evidencia } from "./Evidencia";
 import { FilasReparto } from "./FilasReparto";
 import { segmentosDe } from "./segmentos";
 
-export function DetallePropuesta({ propuesta }: { propuesta: PropuestaReparto }) {
+interface Props {
+  propuesta: PropuestaReparto;
+  redactando: boolean;
+}
+
+export function DetallePropuesta({ propuesta, redactando }: Props) {
   const segmentos = segmentosDe(propuesta);
   const pendiente = propuesta.estado === "pendiente";
 
@@ -24,7 +30,7 @@ export function DetallePropuesta({ propuesta }: { propuesta: PropuestaReparto })
       {pendiente && (
         <section className="flex flex-col gap-3 rounded-panel bg-superficie p-5">
           <h2 className="text-sm font-medium text-texto-suave">Por qué</h2>
-          <p className="text-base text-texto">{propuesta.explicacion}</p>
+          <TextoIa texto={propuesta.explicacion} redactando={redactando} />
           <Evidencia ids={propuesta.evidencia} />
         </section>
       )}
