@@ -16,12 +16,15 @@ Lee los saldos y movimientos de una cuenta real de Belo y cotiza con su precio. 
 1. En `.env.local`: `BELO_MODO_REAL=1`. No se configura en Vercel.
 2. `npm run dev` (escucha solo en `127.0.0.1`) y abre `http://localhost:3000/api/belo/login`. La persona inicia sesión en Belo y acepta los permisos (lectura y convertir).
    - **Usa siempre `localhost:3000`**, también para abrir la app: el login queda atado al host con que se hizo. Si después entras por `127.0.0.1`, Belo pide iniciar sesión de nuevo.
-3. La sesión queda en `%LOCALAPPDATA%\belo-zap\sesion.json` (en Mac o Linux, `~/.local/share/belo-zap/`): fuera del proyecto, de git y de carpetas sincronizadas como OneDrive. Para cerrar la sesión, borra ese archivo.
+3. **La sesión dura 1 hora.** Belo no da `offline_access`: el token de renovación que entrega no sirve (responde `invalid_grant`). Para una demo, **inicia sesión justo antes de presentar**. Si la sesión vence, la app no falla: borra el token, vuelve a los datos simulados y muestra "Conectar con Belo".
+4. La sesión queda en `%LOCALAPPDATA%\belo-zap\sesion.json` (en Mac o Linux, `~/.local/share/belo-zap/`): fuera del proyecto, de git y de carpetas sincronizadas como OneDrive. Para cerrar la sesión, borra ese archivo.
+
+**Para presentar** (más rápido que `npm run dev` y sin la primera compilación): `npm run demo` compila y levanta la app solo en `127.0.0.1`. `npm start` también escucha solo en `127.0.0.1`. Abre `http://localhost:3000` una vez antes de presentar y conéctate a Belo justo antes.
 
 Cómo está protegido:
 - **Lista cerrada de herramientas** ([lib/belo-real/herramientas.ts](lib/belo-real/herramientas.ts)): solo `belo_get_balances`, `belo_list_transactions`, `belo_preview_swap` y `belo_preview_transfer`. Cualquier otra, sobre todo `belo_confirm_*`, lanza un error. Hay un test que lo verifica.
 - **Permisos mínimos:** el login pide lectura y `swaps:execute`, el único permiso con el que Belo deja cotizar (`belo_preview_swap`). Ese permiso también permitiría confirmar un swap: lo impide la lista cerrada. Nunca pide `transfers:initiate`: las transferencias siguen simuladas.
-- **Solo local:** las rutas `/api/belo/*` responden 404 si falta `BELO_MODO_REAL=1` o si la petición no viene de localhost. `npm run dev` escucha solo en `127.0.0.1`, así que nadie de la misma red llega al servidor. `npm run dev:red` (para probar desde el celular) escucha en toda la red: **nunca lo uses con `BELO_MODO_REAL=1`**.
+- **Solo local:** las rutas `/api/belo/*` responden 404 si falta `BELO_MODO_REAL=1` o si la petición no viene de localhost. `npm run dev`, `npm start` y `npm run demo` escuchan solo en `127.0.0.1`, así que nadie de la misma red llega al servidor. `npm run dev:red` (para probar desde el celular) escucha en toda la red: **nunca lo uses con `BELO_MODO_REAL=1`**.
 - **Ninguna otra página puede usar la sesión:** si la petición trae un `Origin` que no es local, responde 403; los POST tienen que ser JSON y traer `Origin` local.
 - **El navegador nunca habla con Belo** ni ve el token: todo pasa por las rutas del servidor local.
 - **Datos personales:** los nombres de contrapartes y las direcciones no salen del servidor; las direcciones van enmascaradas.
