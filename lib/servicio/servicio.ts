@@ -1,6 +1,6 @@
 // Servicio que implementa el contrato con la UI. Corre en el navegador; persiste en localStorage.
 import escenarios from "@/data/escenarios.json";
-import type { ApiBeloZap, Centavos, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo } from "@/lib/contrato";
+import type { ApiBeloZap, Centavos, PasoTraza, PropuestaReparto, Reglas, ResultadoCobro, RevisionEscudo, Saldos } from "@/lib/contrato";
 import { validarReglas } from "@/lib/dinero/reglas";
 import { type DepsGranja, procesarCobro, procesarEnvio } from "@/lib/granja/orquestador";
 import type { ProveedorIa } from "@/lib/ia/tipos";
@@ -10,6 +10,7 @@ import type { Almacen } from "@/lib/persistencia/almacen";
 import { cargarEstado, type EstadoApp, type Ejecucion, type FalloEnCola, guardarEstado } from "@/lib/persistencia/estado";
 import { ejecutarAprobacion, aplicarEjecucion } from "./aprobacion";
 import { cancelar } from "./cancelacion";
+import { armarSaldos } from "./saldos";
 
 const LARGO_MAXIMO_PEDIDO = 500;
 
@@ -110,6 +111,11 @@ export class ServicioBeloZap implements ApiBeloZap {
 
   async obtenerTraza(operacionId: string): Promise<PasoTraza[]> {
     return structuredClone(this.estado.trazas[operacionId] ?? []);
+  }
+
+  async obtenerSaldos(): Promise<Saldos> {
+    const [respuesta, { tasa }] = await Promise.all([this.mcp.accountBalances(), this.mcp.exchangeFx("USD/COP")]);
+    return armarSaldos(respuesta, tasa);
   }
 
   async obtenerPropuesta(id: string): Promise<PropuestaReparto | undefined> {
