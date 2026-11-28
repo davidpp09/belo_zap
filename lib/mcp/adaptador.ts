@@ -8,6 +8,9 @@ import type { ContactoBelo, CotizacionConversion, CotizacionEnvio, EstadoBelo, M
 
 type Cliente = ClienteBelo & Partial<ExtrasSimulados>;
 
+/** Tope de páginas de belo_list_transactions (50 por página): si la paginación real no trae totalPages, igual termina. */
+export const MAX_PAGINAS_MOVIMIENTOS = 5;
+
 /** Envuelve las herramientas (belo_*, simulado_*) para traducir sus errores: el texto crudo del MCP no sale de aquí. */
 function conErroresTraducidos(cliente: Cliente): Cliente {
   return new Proxy(cliente, {
@@ -58,10 +61,12 @@ export class AdaptadorBelo implements McpBelo {
   async movimientos(): Promise<Movimiento[]> {
     const { contacts } = await this.api.belo_list_contacts({});
     const txs: TransaccionBelo[] = [];
-    for (let page = 1; ; page++) {
+    for (let page = 1; page <= MAX_PAGINAS_MOVIMIENTOS; page++) {
       const r = await this.api.belo_list_transactions({ page, limit: 50 });
-      txs.push(...r.transactions);
-      if (page >= r.pagination.totalPages) break;
+      const lote = Array.isArray(r?.transactions) ? r.transactions : [];
+      txs.push(...lote);
+      const total = r?.pagination?.totalPages;
+      if (lote.length === 0 || (typeof total === "number" && page >= total)) break;
     }
     return txs.filter((t) => t.status === "success").map((t) => aMovimiento(t, contacts))
       .sort((a, b) => (a.fecha === b.fecha ? a.id.localeCompare(b.id) : a.fecha.localeCompare(b.fecha)))

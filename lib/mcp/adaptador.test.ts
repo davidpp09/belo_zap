@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import actividad from "@/data/account.activity.json";
 import type { Movimiento } from "@/lib/contrato";
-import { AdaptadorBelo } from "./adaptador";
+import { AdaptadorBelo, MAX_PAGINAS_MOVIMIENTOS } from "./adaptador";
+import type { TransaccionBelo } from "./belo/tipos";
 import { BeloSimulado } from "./belo/simulado";
 import { ErrorNegocioBelo } from "./errores";
 import { ErrorConexion } from "@/lib/operaciones/reintentos";
@@ -119,5 +120,41 @@ describe("AdaptadorBelo: respuesta observada del preview (forma exacta del real)
       transaccionId: respuestaReal.id, venceEn: respuestaReal.expiresAt, tasa: 3987.55, recibeColt: 4_785_066,
     });
     expect(await a.tasaUsdColt()).toBe(3987.55);
+  });
+});
+
+describe("AdaptadorBelo: paginación con tope (MCP real)", () => {
+  const tx = (n: number): TransaccionBelo => ({
+    id: `tx_${n}`, type: "deposit", status: "success", currency: "USDC", amount: "1.00",
+    createdAt: `2026-11-2${n % 10}T10:00:00Z`, metadata: {},
+  });
+
+  function clienteConPaginas(pagina: (page: number) => { transactions: TransaccionBelo[]; pagination: unknown }) {
+    const pedidas: number[] = [];
+    const base = new BeloSimulado();
+    const cliente = Object.assign(Object.create(base), {
+      belo_list_contacts: async () => ({ contacts: [] }),
+      belo_list_transactions: async ({ page }: { page: number }) => (pedidas.push(page), pagina(page)),
+    });
+    return { adaptador: new AdaptadorBelo(cliente), pedidas };
+  }
+
+  it(`si la respuesta no trae totalPages, se detiene en ${MAX_PAGINAS_MOVIMIENTOS} páginas`, async () => {
+    const { adaptador, pedidas } = clienteConPaginas((p) => ({ transactions: [tx(p)], pagination: { page: p, hasMore: true } }));
+    const movs = await adaptador.movimientos();
+    expect(pedidas).toEqual([1, 2, 3, 4, 5]);
+    expect(movs).toHaveLength(5);
+  });
+
+  it("aunque totalPages diga 100, no pide más de 5", async () => {
+    const { adaptador, pedidas } = clienteConPaginas((p) => ({ transactions: [tx(p)], pagination: { page: p, totalPages: 100 } }));
+    await adaptador.movimientos();
+    expect(pedidas).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("una página vacía corta la lectura", async () => {
+    const { adaptador, pedidas } = clienteConPaginas((p) => ({ transactions: p < 3 ? [tx(p)] : [], pagination: { page: p } }));
+    expect(await adaptador.movimientos()).toHaveLength(2);
+    expect(pedidas).toEqual([1, 2, 3]);
   });
 });
