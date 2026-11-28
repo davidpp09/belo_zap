@@ -1,6 +1,8 @@
-// SOLO SERVIDOR. La sesión OAuth con Belo vive en un archivo local ignorado por git:
-// nunca en el navegador, en localStorage, en commits ni en logs.
+// SOLO SERVIDOR. La sesión OAuth con Belo vive fuera del proyecto, en %LOCALAPPDATA%\belo-zap
+// (el proyecto puede estar en una carpeta sincronizada como OneDrive): nunca en el navegador,
+// en localStorage, en commits, en la nube ni en logs.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import path from "node:path";
 import type { OAuthClientInformationMixed, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 
@@ -12,22 +14,27 @@ export interface SesionBelo {
   estadoOAuth?: string;
 }
 
-const RUTA = path.join(process.cwd(), ".belo", "sesion.json");
+/** %LOCALAPPDATA%/belo-zap/sesion.json en Windows; ~/.local/share/belo-zap/sesion.json en Mac o Linux. */
+export function rutaSesion(env: NodeJS.ProcessEnv = process.env, inicio: string = homedir()): string {
+  const base = env.LOCALAPPDATA || path.join(inicio, ".local", "share");
+  return path.join(base, "belo-zap", "sesion.json");
+}
 
 export async function leerSesion(): Promise<SesionBelo> {
   try {
-    return JSON.parse(await readFile(RUTA, "utf8")) as SesionBelo;
+    return JSON.parse(await readFile(rutaSesion(), "utf8")) as SesionBelo;
   } catch {
     return {};
   }
 }
 
 export async function guardarSesion(cambios: Partial<SesionBelo>): Promise<void> {
+  const ruta = rutaSesion();
   const actual = await leerSesion();
-  await mkdir(path.dirname(RUTA), { recursive: true });
-  await writeFile(RUTA, JSON.stringify({ ...actual, ...cambios }), { encoding: "utf8", mode: 0o600 });
+  await mkdir(path.dirname(ruta), { recursive: true });
+  await writeFile(ruta, JSON.stringify({ ...actual, ...cambios }), { encoding: "utf8", mode: 0o600 });
 }
 
 export async function borrarSesion(): Promise<void> {
-  await rm(RUTA, { force: true });
+  await rm(rutaSesion(), { force: true });
 }

@@ -15,7 +15,7 @@ Lee los saldos y movimientos de una cuenta real de Belo y cotiza con su precio. 
 
 1. En `.env.local`: `BELO_MODO_REAL=1`. No se configura en Vercel.
 2. `npm run dev` (escucha solo en `127.0.0.1`) y abre `http://127.0.0.1:3000/api/belo/login`. La persona inicia sesión en Belo y acepta los permisos de lectura.
-3. La sesión queda en `.belo/sesion.json` (ignorado por git), solo en el servidor local.
+3. La sesión queda en `%LOCALAPPDATA%\belo-zap\sesion.json` (en Mac o Linux, `~/.local/share/belo-zap/`): fuera del proyecto, de git y de carpetas sincronizadas como OneDrive. Para cerrar la sesión, borra ese archivo.
 
 Cómo está protegido:
 - **Lista cerrada de herramientas** ([lib/belo-real/herramientas.ts](lib/belo-real/herramientas.ts)): solo `belo_get_balances`, `belo_list_transactions`, `belo_preview_swap` y `belo_preview_transfer`. Cualquier otra, sobre todo `belo_confirm_*`, lanza un error. Hay un test que lo verifica.
