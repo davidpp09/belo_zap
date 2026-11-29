@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 
 type Dato = {
   cifra: string;
@@ -61,20 +61,27 @@ const datos: Dato[] = [
 export function Fundamentos() {
   return (
     <section aria-labelledby="fundamentos-titulo" className="relative border-t border-borde">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-5 py-28 md:px-10">
-        <div className="flex max-w-[44rem] flex-col gap-4">
-          <h2 id="fundamentos-titulo" className="text-4xl leading-[1.05] font-bold tracking-tight text-balance text-texto md:text-6xl">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 py-16 md:px-10">
+        <div className="flex max-w-[44rem] flex-col gap-2">
+          <h2 id="fundamentos-titulo" className="text-xl font-bold tracking-tight text-texto">
             Fundamentos
           </h2>
-          <p className="text-lg leading-relaxed text-texto-suave md:text-xl">
+          <p className="text-base leading-relaxed text-texto-suave">
             Las cifras que respaldan el problema y la solución, cada una con su fuente.
           </p>
         </div>
 
-        <ul className="grid grid-cols-1 gap-x-10 gap-y-10 border-t border-borde pt-12 sm:grid-cols-2">
+        <details className="group">
+          <summary className="inline-flex h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-full border border-borde px-5 text-sm font-medium text-texto-suave transition-colors hover:text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">Ver las cifras que fundamentan el proyecto</span>
+            <span className="hidden group-open:inline">Ocultar las cifras</span>
+            <ChevronDown size={16} strokeWidth={2} aria-hidden className="transition-transform group-open:rotate-180" />
+          </summary>
+
+        <ul className="mt-10 grid grid-cols-1 gap-x-10 gap-y-10 border-t border-borde pt-10 sm:grid-cols-2">
           {datos.map(({ cifra, texto, fuente, enlace }) => (
             <li key={cifra} className="flex min-w-0 flex-col gap-2">
-              <p className="text-3xl leading-tight font-bold tracking-tight text-menta tabular-nums md:text-4xl">{cifra}</p>
+              <p className="text-2xl leading-tight font-bold tracking-tight text-menta tabular-nums md:text-3xl">{cifra}</p>
               <p className="text-base leading-relaxed text-texto">{texto}</p>
               {enlace ? (
                 <a
@@ -92,6 +99,7 @@ export function Fundamentos() {
             </li>
           ))}
         </ul>
+        </details>
       </div>
 
       <footer className="border-t border-borde">
