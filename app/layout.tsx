@@ -27,11 +27,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" className={`${manrope.variable} ${plexMono.variable}`}>
-      <body>
-        <div className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col">
-          {children}
-        </div>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

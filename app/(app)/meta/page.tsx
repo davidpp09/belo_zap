@@ -13,9 +13,9 @@ import { ResumenPatrones } from "@/components/meta/ResumenPatrones";
 import { Boton } from "@/components/ui/Boton";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { EstadoError } from "@/components/ui/EstadoError";
-import { leerMeta } from "../_datos/meta";
-import { useAccion } from "../_hooks/useAccion";
-import { useCarga } from "../_hooks/useCarga";
+import { leerMeta } from "@/app/_datos/meta";
+import { useAccion } from "@/app/_hooks/useAccion";
+import { useCarga } from "@/app/_hooks/useCarga";
 
 export default function PaginaMeta() {
   const { carga, reintentar, setCarga } = useCarga(leerMeta, "meta");

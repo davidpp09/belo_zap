@@ -11,9 +11,9 @@ import { PropuestaCargando } from "@/components/propuesta/PropuestaCargando";
 import { ResultadoPropuesta } from "@/components/propuesta/ResultadoPropuesta";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { EstadoError } from "@/components/ui/EstadoError";
-import { useAccion } from "../../_hooks/useAccion";
-import { useCarga } from "../../_hooks/useCarga";
-import { useModo } from "../../_hooks/useModo";
+import { useAccion } from "@/app/_hooks/useAccion";
+import { useCarga } from "@/app/_hooks/useCarga";
+import { useModo } from "@/app/_hooks/useModo";
 import { useTextoIa } from "./useTextoIa";
 
 async function leerPropuesta(servicio: ServicioBeloZap, id: string): Promise<PropuestaReparto> {

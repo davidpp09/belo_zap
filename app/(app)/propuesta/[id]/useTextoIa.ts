@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { PropuestaReparto } from "@/lib/contrato";
 import { obtenerServicio } from "@/lib/servicio/instancia";
-import type { Carga } from "../../_hooks/useCarga";
+import type { Carga } from "@/app/_hooks/useCarga";
 
 type Actualizar = (cambio: (actual: Carga<PropuestaReparto>) => Carga<PropuestaReparto>) => void;
 

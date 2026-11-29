@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { CajaPedido } from "@/components/escudo/CajaPedido";
 import { NavInferior } from "@/components/inicio/NavInferior";
 import { Encabezado } from "@/components/ui/Encabezado";
-import { useAccion } from "../_hooks/useAccion";
+import { useAccion } from "@/app/_hooks/useAccion";
 
 export default function Enviar() {
   const router = useRouter();
