@@ -3,6 +3,7 @@
 import { MarcaBeloZap } from "@/components/marca/Rayo";
 import { Cierre } from "@/components/presentacion/Cierre";
 import { Escenario } from "@/components/presentacion/Escenario";
+import { Fundamentos } from "@/components/presentacion/Fundamentos";
 import { Portada } from "@/components/presentacion/Portada";
 import { escenarios } from "@/components/presentacion/escenarios";
 
@@ -21,6 +22,7 @@ export default function Presentacion() {
           <Escenario key={escenario.id} {...escenario} />
         ))}
         <Cierre />
+        <Fundamentos />
       </main>
     </>
   );

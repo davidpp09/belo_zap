@@ -34,7 +34,7 @@ export const escenarios: DatosEscenario[] = [
         pantalla: <PantallaAprobacion />,
       },
       {
-        accion: "El 60 % se queda en Belo",
+        accion: "Su plata queda ordenada",
         zapDice: "¡Listo! USD 1.800 siguen en dólares en tu cuenta de Belo, para cuando los necesites.",
         gesto: "hablando",
         pantalla: <PantallaConfirmada />,

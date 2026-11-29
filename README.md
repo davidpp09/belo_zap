@@ -16,7 +16,7 @@ Belo quiere dejar de ser un pasamanos y ser **donde vive la plata**. Belo Zap es
 
 ## El objetivo
 
-En el caso de Andrea, con sus reglas por defecto, el 60 % de su cobro se queda en Belo en lugar de salir el día 1.
+Con Belo Zap, cada cobro deja una parte en Belo, según las reglas de cada persona: **ordenada, protegida y con un propósito**. Las cifras que respaldan el problema están en la sección "Fundamentos" de [la presentación](https://belo-zap.vercel.app/presentacion).
 
 ## Cómo funciona
 

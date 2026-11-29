@@ -19,15 +19,19 @@ export function Cierre() {
             </h2>
             <p className="text-lg leading-relaxed text-texto-suave md:text-xl">
               Hoy muchas billeteras son un pasamanos: entra el pago y en horas ya salió. Zap le da a cada
-              persona una razón para quedarse: su plata ordenada, protegida y trabajando para sus metas.
+              persona una razón para quedarse: su plata ordenada, protegida y con un propósito.
             </p>
           </div>
 
           <div className="flex items-end gap-4">
             <div className="flex flex-col">
-              <p className="text-8xl leading-none font-bold tracking-tight text-menta tabular-nums md:text-9xl">60 %</p>
-              <p className="mt-3 max-w-[16rem] text-base text-texto-suave">
-                del cobro de Andrea se queda en Belo en lugar de salir el día 1.
+              <p className="flex flex-col gap-1 text-4xl leading-none font-bold tracking-tight text-menta md:text-5xl">
+                <span>Ordenada.</span>
+                <span>Protegida.</span>
+                <span>Con un propósito.</span>
+              </p>
+              <p className="mt-4 max-w-[18rem] text-base text-texto-suave">
+                Así queda cada cobro con Zap, según las reglas de cada persona.
               </p>
             </div>
             <div className="pz-flota hidden w-28 sm:block">
@@ -54,13 +58,6 @@ export function Cierre() {
           <ArrowUpRight size={18} strokeWidth={2} aria-hidden />
         </a>
       </div>
-
-      <footer className="border-t border-borde">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-1 px-5 py-8 text-sm text-texto-suave md:flex-row md:justify-between md:px-10">
-          <p>Belo Zap, del equipo Daluss: David y Samuel.</p>
-          <p>Demo con datos 100 % simulados. La plata real nunca se mueve.</p>
-        </div>
-      </footer>
     </section>
   );
 }
