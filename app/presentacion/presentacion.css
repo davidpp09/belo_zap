@@ -1,0 +1,159 @@
+/*
+ * Presentación: Zap guía el scroll. El scroll solo decide el paso activo (data-paso, data-activo, que
+ * pone usePasoActivo); cada cambio se anima con duración fija, así bajar rápido no hace "saltar" a Zap.
+ * Con "reducir movimiento", todo cambia sin animación.
+ */
+
+@property --zap-luz { syntax: "<color>"; inherits: true; initial-value: #9cf5da; }
+@property --zap-base { syntax: "<color>"; inherits: true; initial-value: #35e0b0; }
+@property --zap-sombra { syntax: "<color>"; inherits: true; initial-value: #169b78; }
+
+/* Zap flota y saluda todo el tiempo. */
+.pz-flota { animation: pz-flotar 5s ease-in-out infinite; }
+.zap-saluda { transform-origin: 115px 104px; animation: pz-saludar 1.6s ease-in-out infinite; }
+
+/* Escenario fijo: la sección es alta y su contenido se queda pegado mientras se recorren los pasos. */
+.pz-escenario[data-pasos="2"] { height: 240vh; }
+.pz-escenario[data-pasos="3"] { height: 320vh; }
+.pz-fijo { position: sticky; top: 0; min-height: 100dvh; }
+
+/* Capas que se alternan por paso: todas ocupan el mismo lugar y solo se ve la del paso activo. */
+.pz-capas { display: grid; }
+.pz-capas > * { grid-area: 1 / 1; }
+.pz-globos { align-items: end; }
+
+.pz-capa {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.pz-paso { opacity: 0.35; transition: opacity 0.35s ease; }
+
+[data-paso="1"] .pz-capa:nth-child(1),
+[data-paso="2"] .pz-capa:nth-child(2),
+[data-paso="3"] .pz-capa:nth-child(3) { opacity: 1; transform: none; }
+
+[data-paso="1"] .pz-paso:nth-child(1),
+[data-paso="2"] .pz-paso:nth-child(2),
+[data-paso="3"] .pz-paso:nth-child(3) { opacity: 1; }
+
+/* Entrada de Zap cuando aparece el escenario: una distinta por escenario. */
+.pz-viaje { opacity: 0; }
+[data-activo="si"] .pz-viaje { opacity: 1; animation: 1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+[data-activo="si"][data-coreo="salto"] .pz-viaje { animation-name: pz-llegar-girando; }
+[data-activo="si"][data-coreo="acecho"] .pz-viaje { animation-name: pz-llegar-corriendo; }
+[data-activo="si"][data-coreo="elevador"] .pz-viaje { animation-name: pz-llegar-cayendo; }
+
+/* El globo se esconde mientras Zap se mueve y aparece cuando aterriza (el componente lo remonta por paso). */
+.pz-globo-ancla { animation: pz-globo-aterriza 0.9s ease both; }
+
+/* Escudo: Zap se pone rojo al llegar y tiembla cuando frena el envío. */
+.pz-tono-alerta {
+  transition: --zap-luz 0.8s ease 0.5s, --zap-base 0.8s ease 0.5s, --zap-sombra 0.8s ease 0.5s;
+}
+.pz-tono-alerta[data-activo="si"] {
+  --zap-luz: #ffb3bf;
+  --zap-base: #ff6b81;
+  --zap-sombra: #c93a53;
+}
+.pz-tono-alerta[data-paso="2"] .pz-tiembla { animation: pz-temblar 0.6s ease 0.6s both; }
+.pz-resplandor { opacity: 0; transition: opacity 1s ease; }
+[data-activo="si"] .pz-resplandor { opacity: 1; }
+
+/* Escritorio: Zap cambia de lugar alrededor del teléfono en cada paso. El lugar se desliza y, encima,
+ * el gesto de cada coreografía (vuelta, brinco, salto mortal) le da el arco al movimiento.
+ * Coordenadas: la esquina superior izquierda del teléfono es (0, 0); el teléfono mide 336 x 680. */
+@media (min-width: 1024px) {
+  .pz-actor {
+    translate: 335px 200px;
+    transition: translate 0.9s cubic-bezier(0.65, 0, 0.35, 1), scale 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  [data-coreo="salto"][data-paso="1"] .pz-actor { translate: 335px 200px; }
+  [data-coreo="salto"][data-paso="2"] .pz-actor { translate: -150px 330px; }
+  [data-coreo="salto"][data-paso="3"] .pz-actor { translate: 260px 420px; }
+
+  [data-coreo="acecho"][data-paso="1"] .pz-actor { translate: 335px 400px; scale: 0.85; }
+  [data-coreo="acecho"][data-paso="2"] .pz-actor { translate: 335px 10px; scale: 1; }
+
+  [data-coreo="elevador"][data-paso="1"] .pz-actor { translate: -150px -10px; }
+  [data-coreo="elevador"][data-paso="2"] .pz-actor { translate: -150px 260px; }
+  [data-coreo="elevador"][data-paso="3"] .pz-actor { translate: 335px 130px; scale: 1.08; }
+
+  .pz-gesto { animation: 0.9s cubic-bezier(0.45, 0, 0.25, 1) both; }
+  [data-coreo="salto"] .pz-gesto { animation-name: pz-gesto-vuelta; }
+  [data-coreo="acecho"] .pz-gesto { animation-name: pz-gesto-brinco; }
+  [data-coreo="elevador"] .pz-gesto { animation-name: pz-gesto-mortal; }
+}
+
+/* La portada despide a Zap cuando se deja de ver, y lo recibe de vuelta al regresar. */
+.pz-despedida { transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.9s ease; }
+[data-visible="no"] .pz-despedida {
+  opacity: 0;
+  transform: translate(-10vw, 45vh) rotate(1turn) scale(0.45);
+}
+
+@keyframes pz-flotar {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+@keyframes pz-saludar {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+@keyframes pz-llegar-girando {
+  from { opacity: 0; transform: translate(-28vw, -55vh) rotate(-1turn) scale(0.45); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pz-llegar-corriendo {
+  0% { opacity: 0; transform: translateX(45vw) rotate(18deg); }
+  70% { opacity: 1; transform: translateX(-18px) rotate(-8deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes pz-llegar-cayendo {
+  0% { opacity: 0; transform: translateY(-85vh) scale(0.7); }
+  70% { opacity: 1; transform: translateY(14px) scale(1.05, 0.92); }
+  85% { transform: translateY(-12px) scale(0.98, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes pz-globo-aterriza {
+  0%, 60% { opacity: 0; transform: translateY(8px) scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes pz-gesto-vuelta {
+  0% { transform: none; }
+  50% { transform: translateY(-110px) rotate(-200deg) scale(0.9); }
+  100% { transform: rotate(-360deg); }
+}
+@keyframes pz-gesto-brinco {
+  0% { transform: none; }
+  20% { transform: translateY(18px) scale(1.12, 0.82); }
+  55% { transform: translateY(-70px) rotate(12deg) scale(0.94, 1.1); }
+  85% { transform: translateY(6px) scale(1.06, 0.94); }
+  100% { transform: none; }
+}
+@keyframes pz-gesto-mortal {
+  0% { transform: none; }
+  50% { transform: translateY(-130px) rotate(180deg) scale(1.15); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes pz-temblar {
+  0%, 100% { transform: none; }
+  15%, 45%, 75% { transform: translateX(-7px) rotate(-6deg); }
+  30%, 60%, 90% { transform: translateX(7px) rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-flota,
+  .zap-saluda,
+  .pz-globo-ancla,
+  .pz-gesto,
+  .pz-tiembla,
+  [data-activo="si"] .pz-viaje { animation: none !important; }
+  .pz-capa,
+  .pz-paso,
+  .pz-actor,
+  .pz-despedida,
+  .pz-resplandor,
+  .pz-tono-alerta { transition: none !important; }
+}
