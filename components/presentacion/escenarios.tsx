@@ -53,6 +53,7 @@ export const escenarios: DatosEscenario[] = [
         accion: "Llega un pedido con mucha prisa",
         zapDice: "Mmm… “urgente”, “ya” y una cuenta nueva. Déjame revisarlo antes.",
         gesto: "preocupado",
+        movimiento: "desconfia",
         pantalla: <PantallaPedido />,
       },
       {
@@ -74,6 +75,7 @@ export const escenarios: DatosEscenario[] = [
         accion: "Crea su meta: USD 800 para el 30 jun 2027",
         zapDice: "Con tu ritmo de cobros, apartando USD 66,67 de cada uno, te alcanza. Es un cálculo, no una promesa.",
         gesto: "hablando",
+        movimiento: "escribiendo",
         pantalla: <PantallaMeta etapa="nueva" />,
       },
       {
@@ -86,6 +88,7 @@ export const escenarios: DatosEscenario[] = [
         accion: "Meta cumplida: así llegaría por Pix",
         zapDice: "¡Lo lograste! Con USDC 800 llegarían BRL 4.320 por Pix. Es una vista previa: tú decides.",
         gesto: "hablando",
+        movimiento: "festejo",
         pantalla: <PantallaMetaCumplida />,
       },
     ],

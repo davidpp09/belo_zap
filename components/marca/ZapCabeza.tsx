@@ -47,65 +47,111 @@ export function DefsCabeza({ id }: { id: string }) {
   );
 }
 
-function Cara({ cara, id, icono }: { cara: CaraZap; id: string; icono: boolean }) {
-  const ceja = icono ? 4.4 : 3.6;
-  const boca = icono ? 3.8 : 3.2;
-  const dx = cara === "pensando" ? 2.2 : 0;
-  const dy = cara === "pensando" ? -1.8 : 0;
+/** Expresiones de la cara: las 3 del avatar de la app y las de cada movimiento de la presentación. */
+export type ExpresionZap = CaraZap | "festejo" | "hablando" | "escribiendo" | "desconfia";
+
+const CEJAS: Record<ExpresionZap, [string, string]> = {
+  tranquilo: ["M90 105Q99 98 108 104", "M124 104Q133 98 142 105"],
+  hablando: ["M90 105Q99 98 108 104", "M124 104Q133 98 142 105"],
+  escribiendo: ["M90 105Q99 98 108 104", "M124 104Q133 98 142 105"],
+  pensando: ["M90 105Q99 101 108 105", "M124 100Q134 93 143 99"],
+  festejo: ["M90 101Q99 94 108 100", "M124 100Q133 94 142 101"],
+  desconfia: ["M90 104Q99 102 108 106", "M124 103Q133 98 142 103"],
+  alerta: ["M90 102L109 108", "M142 102L123 108"],
+};
+
+function Boca({ expresion, grosor, icono }: { expresion: ExpresionZap; grosor: number; icono: boolean }) {
+  switch (expresion) {
+    case "festejo":
+      return (
+        <>
+          <path d="M103 134Q116 149 129 134Z" fill="#c93d54" stroke="#a62b40" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M108 140Q116 145 124 140Q116 137 108 140Z" fill="#ff8fa3" />
+        </>
+      );
+    case "hablando":
+      return (
+        <>
+          <ellipse cx="116" cy="138" rx="7.2" ry="5.6" fill="#b8364c" />
+          <ellipse cx="116" cy="140.4" rx="4.4" ry="2.2" fill="#ff8fa3" />
+        </>
+      );
+    case "escribiendo":
+      return <path d="M109 138Q116 142 123 137" fill="none" stroke="#c23b4e" strokeWidth="3" strokeLinecap="round" />;
+    case "pensando":
+      return (
+        <>
+          <ellipse cx="118.5" cy="139" rx={icono ? 4.3 : 3.8} ry={icono ? 3.8 : 3.3} fill="#c94b5d" />
+          <ellipse cx="117.5" cy="138" rx="1.4" ry="1.1" fill="#ff9eb0" opacity="0.7" />
+        </>
+      );
+    case "desconfia":
+      return <path d="M106 139Q115 136 125 139" fill="none" stroke="#b5334a" strokeWidth={grosor} strokeLinecap="round" />;
+    case "alerta":
+      return <path d="M106 139H126" fill="none" stroke="#b5334a" strokeWidth={grosor + 0.4} strokeLinecap="round" />;
+    default:
+      return (
+        <>
+          <path d="M105 135Q116 146 127 135" fill="none" stroke="#c23b4e" strokeWidth={grosor} strokeLinecap="round" />
+          <path d="M108 137Q116 144 124 137Q116 141 108 137Z" fill="#f06277" opacity="0.65" />
+        </>
+      );
+  }
+}
+
+/** Cara con sus partes en grupos con clase (zap-ceja-izq, zap-ojos, zap-pupilas, zap-boca) para animarlas. */
+function Cara({ expresion, id, icono }: { expresion: ExpresionZap; id: string; icono: boolean }) {
+  const ceja = (icono ? 4.4 : 3.6) + (expresion === "alerta" ? 0.4 : 0);
+  const dx = expresion === "pensando" ? 2.2 : 0;
+  const dy = expresion === "pensando" ? -1.8 : 0;
   const rx = icono ? 7.4 : 6.7;
   const ry = icono ? 8.8 : 8.1;
   const brillo = icono ? 2.7 : 2.5;
+  const [cejaIzq, cejaDer] = CEJAS[expresion];
 
   return (
     <>
       <ellipse cx="87" cy="133" rx="10.5" ry="6.8" fill={`url(#${id}-rubor)`} />
       <ellipse cx="145" cy="133" rx="10.5" ry="6.8" fill={`url(#${id}-rubor)`} />
 
-      {cara === "tranquilo" && (
-        <path d="M90 105Q99 98 108 104M124 104Q133 98 142 105" fill="none" stroke={TRAZO} strokeWidth={ceja} strokeLinecap="round" />
-      )}
-      {cara === "pensando" && (
-        <path d="M90 105Q99 101 108 105M124 100Q134 93 143 99" fill="none" stroke={TRAZO} strokeWidth={ceja} strokeLinecap="round" />
-      )}
-      {cara === "alerta" && (
-        <path d="M90 102L109 108M142 102L123 108" fill="none" stroke={TRAZO} strokeWidth={ceja + 0.4} strokeLinecap="round" />
-      )}
+      <g className="zap-ceja-izq">
+        <path d={cejaIzq} fill="none" stroke={TRAZO} strokeWidth={ceja} strokeLinecap="round" />
+      </g>
+      <g className="zap-ceja-der">
+        <path d={cejaDer} fill="none" stroke={TRAZO} strokeWidth={ceja} strokeLinecap="round" />
+      </g>
 
       <g className="zap-ojos">
-        {[99, 133].map((x) => (
-          <g key={x}>
-            <ellipse cx={x + dx} cy={120 + dy} rx={rx} ry={ry} fill={OJO} />
-            <ellipse cx={x + dx + 0.6} cy={123.8 + dy} rx="3.4" ry="1.8" fill={LUZ} opacity="0.38" />
-            <circle cx={x + dx - 2.3} cy={117.3 + dy} r={brillo} fill="#fff" />
-            <circle cx={x + dx + 2.3} cy={122.1 + dy} r="1.2" fill="#fff" opacity="0.9" />
-          </g>
-        ))}
+        <g className="zap-pupilas">
+          {expresion === "festejo" ? (
+            <path d="M91 122Q99 111 107 122M125 122Q133 111 141 122" fill="none" stroke={OJO} strokeWidth="4.4" strokeLinecap="round" />
+          ) : (
+            [99, 133].map((x) => (
+              <g key={x}>
+                <ellipse cx={x + dx} cy={120 + dy} rx={rx} ry={ry} fill={OJO} />
+                <ellipse cx={x + dx + 0.6} cy={123.8 + dy} rx="3.4" ry="1.8" fill={LUZ} opacity="0.38" />
+                <circle cx={x + dx - 2.3} cy={117.3 + dy} r={brillo} fill="#fff" />
+                <circle cx={x + dx + 2.3} cy={122.1 + dy} r="1.2" fill="#fff" opacity="0.9" />
+              </g>
+            ))
+          )}
+        </g>
       </g>
 
       <ellipse cx="116" cy="127" rx="3.7" ry="2.5" fill="#f09a82" />
       <ellipse cx="115" cy="126.2" rx="1.4" ry="0.8" fill="#ffd9cc" opacity="0.85" />
 
-      {cara === "tranquilo" && (
-        <>
-          <path d="M105 135Q116 146 127 135" fill="none" stroke="#c23b4e" strokeWidth={boca} strokeLinecap="round" />
-          <path d="M108 137Q116 144 124 137Q116 141 108 137Z" fill="#f06277" opacity="0.65" />
-        </>
-      )}
-      {cara === "pensando" && (
-        <>
-          <ellipse cx="118.5" cy="139" rx={icono ? 4.3 : 3.8} ry={icono ? 3.8 : 3.3} fill="#c94b5d" />
-          <ellipse cx="117.5" cy="138" rx="1.4" ry="1.1" fill="#ff9eb0" opacity="0.7" />
-        </>
-      )}
-      {cara === "alerta" && <path d="M106 139H126" fill="none" stroke="#b5334a" strokeWidth={boca + 0.4} strokeLinecap="round" />}
+      <g className="zap-boca">
+        <Boca expresion={expresion} grosor={icono ? 3.8 : 3.2} icono={icono} />
+      </g>
     </>
   );
 }
 
 /** La cabeza con capucha, dibujada en coordenadas del cuerpo entero (lienzo de 240 × 280). */
-export function Cabeza({ cara, id, icono = false }: { cara: CaraZap; id: string; icono?: boolean }) {
+export function Cabeza({ cara, id, icono = false }: { cara: ExpresionZap; id: string; icono?: boolean }) {
   return (
-    <g>
+    <g className="zap-cabeza">
       <path d={CAPUCHA} fill={`url(#${id}-capucha)`} />
       <g clipPath={`url(#${id}-recorte-capucha)`}>
         <path d="M186 76C174 128 152 162 74 166C98 182 176 184 198 118Z" fill={HONDO} opacity="0.42" />
@@ -123,7 +169,7 @@ export function Cabeza({ cara, id, icono = false }: { cara: CaraZap; id: string;
       </g>
       <ellipse cx="116" cy="122" rx="45.5" ry="41.5" fill="none" stroke={TRAZO} strokeWidth={icono ? 3.8 : 3.2} />
 
-      <Cara cara={cara} id={id} icono={icono} />
+      <Cara expresion={cara} id={id} icono={icono} />
     </g>
   );
 }

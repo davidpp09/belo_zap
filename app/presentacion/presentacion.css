@@ -10,9 +10,8 @@
 @property --zap-hondo { syntax: "<color>"; inherits: true; initial-value: #0b6e69; }
 @property --zap-trazo { syntax: "<color>"; inherits: true; initial-value: #0a4f52; }
 
-/* Zap flota y saluda todo el tiempo. */
+/* Zap flota todo el tiempo; lo que hace en cada paso está en "Movimientos de Zap", al final. */
 .pz-flota { animation: pz-flotar 5s ease-in-out infinite; }
-.zap-saluda { transform-origin: 150px 184px; animation: pz-saludar 1.6s ease-in-out infinite; }
 
 /* Escenario fijo: la sección es alta y su contenido se queda pegado mientras se recorren los pasos. */
 .pz-escenario[data-pasos="2"] { height: 240vh; }
@@ -102,10 +101,6 @@
   0%, 100% { transform: translateY(0) rotate(-2deg); }
   50% { transform: translateY(-14px) rotate(2deg); }
 }
-@keyframes pz-saludar {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-22deg); }
-}
 @keyframes pz-llegar-girando {
   from { opacity: 0; transform: translate(-28vw, -55vh) rotate(-1turn) scale(0.45); }
   to { opacity: 1; transform: none; }
@@ -150,7 +145,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pz-flota,
-  .zap-saluda,
   .pz-globo-ancla,
   .pz-gesto,
   .pz-tiembla,
@@ -161,4 +155,203 @@
   .pz-despedida,
   .pz-resplandor,
   .pz-tono-alerta { transition: none !important; }
+}
+
+/*
+ * Movimientos de Zap (ZapMascota, clase zap-mov-<movimiento>). Puntos de giro en coordenadas del dibujo:
+ * hombros (90, 184) y (150, 184), cabeza (118, 168), ojos (116, 120), boca (116, 137).
+ */
+.zap-mov .zap-personaje,
+.zap-mov .zap-cabeza,
+.zap-mov .zap-ojos,
+.zap-mov .zap-pupilas,
+.zap-mov .zap-ceja-izq,
+.zap-mov .zap-ceja-der,
+.zap-mov .zap-boca,
+.zap-mov .zap-mano-der,
+.zap-mov .zap-mano-izq,
+.zap-mov .zap-libreta,
+.zap-mov .zap-anillo-alto { transform-box: view-box; }
+.zap-mov .zap-personaje { transform-origin: 118px 245px; }
+.zap-mov .zap-cabeza { transform-origin: 118px 168px; }
+.zap-mov .zap-ojos,
+.zap-mov .zap-pupilas { transform-origin: 116px 120px; }
+.zap-mov .zap-ceja-izq { transform-origin: 99px 104px; }
+.zap-mov .zap-ceja-der { transform-origin: 133px 104px; }
+.zap-mov .zap-boca { transform-origin: 116px 137px; }
+.zap-mov .zap-mano-der { transform-origin: 150px 184px; }
+.zap-mov .zap-mano-izq { transform-origin: 90px 184px; }
+.zap-mov .zap-libreta { transform-origin: 84px 198px; }
+.zap-mov .zap-anillo-alto { transform-origin: 184px 150px; }
+.zap-mov .zap-chispa-1,
+.zap-mov .zap-chispa-2,
+.zap-mov .zap-chispa-3,
+.zap-mov .zap-punto-1,
+.zap-mov .zap-punto-2,
+.zap-mov .zap-punto-3 { transform-box: fill-box; transform-origin: center; }
+
+/* Parpadeo compartido. */
+.zap-mov-reposo .zap-ojos,
+.zap-mov-saludo .zap-ojos,
+.zap-mov-hablando .zap-ojos { animation: zap-parpadeo 3s ease-in-out infinite; }
+@keyframes zap-parpadeo {
+  0%, 86%, 94%, 100% { transform: scaleY(1); }
+  90% { transform: scaleY(0.12); }
+}
+
+/* Tranquilo · reposo: respira y mece los brazos. */
+.zap-mov-reposo .zap-personaje { animation: zap-respira 2.8s ease-in-out infinite; }
+.zap-mov-reposo .zap-mano-der { animation: zap-mece-der 2.8s ease-in-out infinite; }
+.zap-mov-reposo .zap-mano-izq { animation: zap-mece-izq 2.8s ease-in-out infinite; }
+@keyframes zap-respira {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-4px) scale(1.012, 0.99); }
+}
+@keyframes zap-mece-der { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-3deg); } }
+@keyframes zap-mece-izq { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(3deg); } }
+
+/* Tranquilo · saludo: la mano derecha saluda desde el hombro. */
+.zap-mov-saludo .zap-mano-der { animation: zap-saludar 1.4s ease-in-out infinite; }
+.zap-mov-saludo .zap-cabeza { animation: zap-inclina 2.8s ease-in-out infinite; }
+@keyframes zap-saludar {
+  0%, 100% { transform: rotate(-10deg); }
+  25% { transform: rotate(15deg); }
+  50% { transform: rotate(-8deg); }
+  75% { transform: rotate(13deg); }
+}
+@keyframes zap-inclina { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg); } }
+
+/* Tranquilo · festejo: salta con los brazos arriba y salen chispas. */
+.zap-mov-festejo .zap-personaje { animation: zap-salto 1.8s cubic-bezier(0.34, 1.4, 0.64, 1) infinite; }
+.zap-mov-festejo .zap-mano-der { animation: zap-festeja-der 1.8s ease-in-out infinite; }
+.zap-mov-festejo .zap-mano-izq { animation: zap-festeja-izq 1.8s ease-in-out infinite; }
+.zap-mov-festejo .zap-chispa-1 { animation: zap-chispa 1.8s ease-in-out infinite; }
+.zap-mov-festejo .zap-chispa-2 { animation: zap-chispa 1.8s ease-in-out 0.25s infinite; }
+.zap-mov-festejo .zap-chispa-3 { animation: zap-chispa 1.8s ease-in-out 0.45s infinite; }
+@keyframes zap-salto {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  14% { transform: translateY(3px) scale(1.04, 0.95); }
+  42% { transform: translateY(-16px) scale(0.97, 1.04); }
+  68% { transform: translateY(1px) scale(1.03, 0.97); }
+  82% { transform: translateY(-4px) scale(0.99, 1.01); }
+}
+@keyframes zap-festeja-der {
+  0%, 100% { transform: rotate(4deg); }
+  38% { transform: rotate(-16deg); }
+  55% { transform: rotate(-6deg); }
+  72% { transform: rotate(-14deg); }
+}
+@keyframes zap-festeja-izq {
+  0%, 100% { transform: rotate(-4deg); }
+  38% { transform: rotate(16deg); }
+  55% { transform: rotate(6deg); }
+  72% { transform: rotate(14deg); }
+}
+@keyframes zap-chispa {
+  0%, 18%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  45% { opacity: 1; transform: scale(1.15) rotate(22deg); }
+  72% { opacity: 0.7; transform: scale(0.85) rotate(40deg); }
+}
+
+/* Pensando · hablando: la boca abre y cierra, cabecea y gesticula. */
+.zap-mov-hablando .zap-boca { animation: zap-hablar 1.2s ease-in-out infinite; }
+.zap-mov-hablando .zap-cabeza { animation: zap-cabeceo 2.4s ease-in-out infinite; }
+.zap-mov-hablando .zap-mano-der { animation: zap-gesto 2.4s ease-in-out infinite; }
+@keyframes zap-hablar {
+  0%, 100% { transform: scale(0.95, 0.42); }
+  20% { transform: scale(1.06, 1.15); }
+  40% { transform: scale(0.96, 0.58); }
+  62% { transform: scale(1.08, 1.25); }
+  82% { transform: scale(0.94, 0.5); }
+}
+@keyframes zap-cabeceo {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50% { transform: rotate(2deg) translateY(-2.5px); }
+}
+@keyframes zap-gesto { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg); } }
+
+/* Pensando · escribiendo: mira la libreta y escribe; las líneas se van dibujando. */
+.zap-mov-escribiendo .zap-mano-der { animation: zap-escribir 1.6s ease-in-out infinite; }
+.zap-mov-escribiendo .zap-libreta { animation: zap-libreta 1.6s ease-in-out infinite; }
+.zap-mov-escribiendo .zap-pupilas { animation: zap-mira-libreta 1.6s ease-in-out infinite; }
+.zap-mov-escribiendo .zap-cabeza { animation: zap-cabeza-escribe 1.6s ease-in-out infinite; }
+.zap-mov-escribiendo .zap-linea-1 { stroke-dasharray: 22; animation: zap-linea-1 1.6s linear infinite; }
+.zap-mov-escribiendo .zap-linea-2 { stroke-dasharray: 22; animation: zap-linea-2 1.6s linear infinite; }
+.zap-mov-escribiendo .zap-linea-3 { stroke-dasharray: 16; animation: zap-linea-3 1.6s linear infinite; }
+@keyframes zap-escribir {
+  0%, 100% { transform: rotate(2deg) translate(0, 0); }
+  22% { transform: rotate(-5deg) translate(-3px, -2px); }
+  45% { transform: rotate(4deg) translate(1px, 3px); }
+  70% { transform: rotate(-4deg) translate(-2px, 5px); }
+  88% { transform: rotate(3deg) translate(2px, 1px); }
+}
+@keyframes zap-libreta { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-2deg); } }
+@keyframes zap-mira-libreta {
+  0%, 100% { transform: translate(-4px, 4.5px); }
+  50% { transform: translate(-1.5px, 5.5px); }
+}
+@keyframes zap-cabeza-escribe { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1deg); } }
+@keyframes zap-linea-1 { 0% { stroke-dashoffset: 22; } 28%, 100% { stroke-dashoffset: 0; } }
+@keyframes zap-linea-2 { 0%, 28% { stroke-dashoffset: 22; } 60%, 100% { stroke-dashoffset: 0; } }
+@keyframes zap-linea-3 { 0%, 60% { stroke-dashoffset: 16; } 90%, 100% { stroke-dashoffset: 0; } }
+
+/* Pensando · puntitos: tres puntos de pensamiento aparecen uno por uno. */
+.zap-mov-puntitos .zap-cabeza { animation: zap-ladea 2.1s ease-in-out infinite; }
+.zap-mov-puntitos .zap-punto-1 { animation: zap-punto-1 2.1s ease-in-out infinite; }
+.zap-mov-puntitos .zap-punto-2 { animation: zap-punto-2 2.1s ease-in-out infinite; }
+.zap-mov-puntitos .zap-punto-3 { animation: zap-punto-3 2.1s ease-in-out infinite; }
+@keyframes zap-ladea { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2.2deg); } }
+@keyframes zap-punto-1 {
+  0%, 8% { opacity: 0.12; transform: scale(0.5); }
+  24%, 82% { opacity: 1; transform: scale(1); }
+  96%, 100% { opacity: 0.12; transform: scale(0.5); }
+}
+@keyframes zap-punto-2 {
+  0%, 28% { opacity: 0.12; transform: scale(0.5); }
+  46%, 82% { opacity: 1; transform: scale(1); }
+  96%, 100% { opacity: 0.12; transform: scale(0.5); }
+}
+@keyframes zap-punto-3 {
+  0%, 50% { opacity: 0.12; transform: scale(0.5); }
+  68%, 84% { opacity: 1; transform: scale(1.08); }
+  96%, 100% { opacity: 0.12; transform: scale(0.5); }
+}
+
+/* Alerta · desconfía: mira de reojo y levanta una ceja ("Mmm…"). */
+.zap-mov-desconfia .zap-pupilas { animation: zap-reojo 2.6s ease-in-out infinite; }
+.zap-mov-desconfia .zap-ceja-der { animation: zap-ceja-sube 2.6s ease-in-out infinite; }
+.zap-mov-desconfia .zap-ceja-izq { animation: zap-ceja-baja 2.6s ease-in-out infinite; }
+.zap-mov-desconfia .zap-cabeza { animation: zap-sospecha 2.6s ease-in-out infinite; }
+@keyframes zap-reojo {
+  0%, 16%, 88%, 100% { transform: translate(0, 0); }
+  32%, 74% { transform: translate(6px, -0.5px); }
+}
+@keyframes zap-ceja-sube {
+  0%, 16%, 88%, 100% { transform: translateY(0) rotate(0deg); }
+  32%, 74% { transform: translateY(-5px) rotate(-10deg); }
+}
+@keyframes zap-ceja-baja {
+  0%, 16%, 88%, 100% { transform: translateY(0) rotate(0deg); }
+  32%, 74% { transform: translateY(1.8px) rotate(10deg); }
+}
+@keyframes zap-sospecha { 0%, 16%, 100% { transform: rotate(0deg); } 36%, 72% { transform: rotate(-2.5deg); } }
+
+/* Alerta · alto: la mano frena y el anillo punteado late. */
+.zap-mov-alto .zap-anillo-alto { animation: zap-anillo 1.5s ease-in-out infinite; }
+.zap-mov-alto .zap-mano-der { animation: zap-alto 1.5s ease-in-out infinite; }
+.zap-mov-alto .zap-ceja-izq,
+.zap-mov-alto .zap-ceja-der { animation: zap-firme 1.5s ease-in-out infinite; }
+@keyframes zap-anillo {
+  0%, 100% { transform: scale(0.86); opacity: 0.92; }
+  55% { transform: scale(1.16); opacity: 0.35; }
+}
+@keyframes zap-alto {
+  0%, 100% { transform: rotate(0deg) translate(0, 0); }
+  40% { transform: rotate(-4deg) translate(2px, -2px); }
+}
+@keyframes zap-firme { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(0.8px); } }
+
+/* Con "reducir movimiento", Zap se queda quieto en su pose. */
+@media (prefers-reduced-motion: reduce) {
+  .zap-mov * { animation: none !important; }
 }

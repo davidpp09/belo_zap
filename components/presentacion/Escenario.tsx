@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ZapMascota, type GestoZap } from "@/components/marca/ZapMascota";
+import { ZapMascota, type GestoZap, type MovimientoZap } from "@/components/marca/ZapMascota";
 import { Telefono } from "./Telefono";
 import { usePasoActivo } from "./usePasoActivo";
 
@@ -9,6 +9,8 @@ export interface Paso {
   accion: string;
   zapDice: string;
   gesto: GestoZap;
+  /** Qué hace Zap en este paso; si falta, sale del gesto (ver ZapMascota). */
+  movimiento?: MovimientoZap;
   pantalla: ReactNode;
 }
 
@@ -121,7 +123,7 @@ export function Escenario({
                   <div className="pz-flota pz-capas">
                     {pasos.map((paso) => (
                       <div key={paso.zapDice} className="pz-capa">
-                        <ZapMascota gesto={paso.gesto} className="h-auto w-full" />
+                        <ZapMascota gesto={paso.gesto} movimiento={paso.movimiento} className="h-auto w-full" />
                       </div>
                     ))}
                   </div>

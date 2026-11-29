@@ -1,102 +1,187 @@
-import { useId } from "react";
-import { BASE, Cabeza, DefsCabeza, HONDO, LUZ, SOMBRA, TRAZO, type CaraZap } from "./ZapCabeza";
+import { useId, type ReactNode } from "react";
+import { BASE, Cabeza, DefsCabeza, HONDO, LUZ, SOMBRA, TRAZO, type ExpresionZap } from "./ZapCabeza";
 
 export type GestoZap = "feliz" | "hablando" | "preocupado";
 
+/** Lo que hace Zap en la presentación. Las animaciones viven en app/presentacion/presentacion.css (.zap-mov-*). */
+export type MovimientoZap =
+  | "reposo"
+  | "saludo"
+  | "festejo"
+  | "hablando"
+  | "escribiendo"
+  | "puntitos"
+  | "desconfia"
+  | "alto";
+
 interface Props {
   gesto?: GestoZap;
+  /** Si no se indica, sale del gesto: feliz → reposo, hablando → hablando, preocupado → alto. */
+  movimiento?: MovimientoZap;
+  /** Atajo de la portada: equivale a movimiento="saludo". */
   saludando?: boolean;
   className?: string;
 }
 
-const CARA: Record<GestoZap, CaraZap> = { feliz: "tranquilo", hablando: "pensando", preocupado: "alerta" };
+const POR_GESTO: Record<GestoZap, MovimientoZap> = { feliz: "reposo", hablando: "hablando", preocupado: "alto" };
+
+const EXPRESION: Record<MovimientoZap, ExpresionZap> = {
+  reposo: "tranquilo",
+  saludo: "tranquilo",
+  festejo: "festejo",
+  hablando: "hablando",
+  escribiendo: "escribiendo",
+  puntitos: "pensando",
+  desconfia: "desconfia",
+  alto: "alerta",
+};
+
 const TORSO = "M86 172C80 184 78 214 92 227C106 237 130 237 144 227C158 214 156 184 150 172Z";
-const TRAZO_CUERPO = 4.2;
+const GROSOR = 4.2;
 
-function Destello({ x, y, r, color }: { x: number; y: number; r: number; color: string }) {
-  const c = r * 0.36;
-  return (
-    <path
-      d={`M${x} ${y - r}L${x + c} ${y - c}L${x + r} ${y}L${x + c} ${y + c}L${x} ${y + r}L${x - c} ${y + c}L${x - r} ${y}L${x - c} ${y - c}Z`}
-      fill={color}
-      opacity="0.85"
-    />
-  );
-}
+/*
+ * Brazos: el izquierdo gira en el hombro (90, 184) y el derecho en (150, 184); por eso cada trazo nace ahí.
+ */
+const BRAZO_IZQ = {
+  normal: "M90 184C74 188 62 200 60 213C59 222 69 226 76 218C81 212 86 205 93 200",
+  arriba: "M90 184C72 180 58 165 52 146C49 136 59 130 66 138C72 147 79 161 91 170",
+};
+const BRAZO_DER = {
+  normal: "M150 184C166 188 178 200 180 213C181 222 171 226 164 218C159 212 154 205 147 200",
+  saludo: "M150 184C167 182 182 170 187 151C190 141 180 135 173 143C167 152 160 164 148 171",
+  arriba: "M150 184C168 180 182 165 188 146C191 136 181 130 174 138C168 147 161 161 149 170",
+  explica: "M150 184C167 187 176 198 174 209C172 217 161 218 156 210C152 204 150 198 146 196",
+  escribe: "M150 184C152 201 134 211 114 205C107 203 106 193 114 190C124 187 136 184 146 180",
+  pecho: "M150 184C164 193 159 213 140 214C129 215 125 205 132 199C138 194 144 194 148 190",
+  costado: "M150 184C165 190 173 203 170 214C168 221 158 222 154 214C151 208 149 201 146 197",
+};
 
-/** Brazo que saluda: es el que anima la presentación con la clase zap-saluda. */
-function BrazoSaludo({ id, saludando }: { id: string; saludando: boolean }) {
+function Brazo({ d, id, clase, brillo }: { d: string; id: string; clase: string; brillo?: [number, number] }) {
   return (
-    <g className={saludando ? "zap-saluda" : undefined}>
-      <path
-        d="M149 186C166 184 181 172 186 155C189 145 179 138 172 146C166 154 160 164 148 168"
-        fill={`url(#${id}-cuerpo)`}
-        stroke={TRAZO}
-        strokeWidth={TRAZO_CUERPO}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="179" cy="151" r="3" fill="#fff" opacity="0.45" />
+    <g className={clase}>
+      <path d={d} fill={`url(#${id}-cuerpo)`} stroke={TRAZO} strokeWidth={GROSOR} strokeLinecap="round" strokeLinejoin="round" />
+      {brillo && <circle cx={brillo[0]} cy={brillo[1]} r="3" fill="#fff" opacity="0.45" />}
     </g>
   );
 }
 
-function BrazoIzquierdo({ id }: { id: string }) {
+function Destello({ x, y, r, color, clase }: { x: number; y: number; r: number; color: string; clase?: string }) {
+  const c = r * 0.44;
   return (
     <path
-      d="M85 186C69 190 58 202 57 214C56 223 66 227 73 220C78 214 83 207 90 203"
-      fill={`url(#${id}-cuerpo)`}
-      stroke={TRAZO}
-      strokeWidth={TRAZO_CUERPO}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      className={clase}
+      d={`M${x} ${y - r}L${x + c} ${y - c}L${x + r} ${y}L${x + c} ${y + c}L${x} ${y + r}L${x - c} ${y + c}L${x - r} ${y}L${x - c} ${y - c}Z`}
+      fill={color}
     />
   );
 }
 
 function Libreta({ id }: { id: string }) {
   return (
-    <>
-      <g transform="translate(52 172) rotate(-13)">
-        <rect x="3" y="5" width="38" height="46" rx="7" fill={TRAZO} opacity="0.32" />
-        <rect x="0" y="2" width="38" height="46" rx="7" fill={`url(#${id}-libreta)`} stroke={TRAZO} strokeWidth="3.4" />
-        <path d="M8 18H29M8 26H30" stroke="#8b7be8" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M8 34H22" stroke="#a99cf2" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M8 5V-2M15 5V-2M22 5V-2M29 5V-2" stroke={TRAZO} strokeWidth="3" strokeLinecap="round" />
+    <g className="zap-libreta">
+      <g transform="translate(62 174) rotate(-11)">
+        <rect x="3" y="5" width="42" height="48" rx="7" fill={TRAZO} opacity="0.32" />
+        <rect x="0" y="2" width="42" height="48" rx="7" fill={`url(#${id}-libreta)`} stroke={TRAZO} strokeWidth="3.4" />
+        <path className="zap-linea-1" d="M9 18H31" stroke={BASE} strokeWidth="2.6" strokeLinecap="round" />
+        <path className="zap-linea-2" d="M9 27H31" stroke={BASE} strokeWidth="2.6" strokeLinecap="round" />
+        <path className="zap-linea-3" d="M9 36H25" stroke={BASE} strokeWidth="2.6" strokeLinecap="round" opacity="0.8" />
+        <path d="M9 5V-2M17 5V-2M25 5V-2M33 5V-2" stroke={TRAZO} strokeWidth="3" strokeLinecap="round" />
       </g>
-      <circle cx="80" cy="210" r="10" fill={`url(#${id}-cuerpo)`} stroke={TRAZO} strokeWidth={TRAZO_CUERPO} />
-      <circle cx="77" cy="207" r="2.6" fill="#fff" opacity="0.4" />
-    </>
+    </g>
   );
 }
 
-function ManoAlto({ id }: { id: string }) {
-  const brazo = "M149 186C165 184 179 175 185 162";
-  return (
-    <>
-      <circle cx="184" cy="158" r="22" fill={BASE} opacity="0.14" />
-      <circle cx="184" cy="158" r="17" fill="none" stroke={LUZ} strokeWidth="2.2" strokeDasharray="6 5" opacity="0.75" />
-      <path d={brazo} fill="none" stroke={TRAZO} strokeWidth="19" strokeLinecap="round" />
-      <path d={brazo} fill="none" stroke={`url(#${id}-cuerpo)`} strokeWidth="11" strokeLinecap="round" />
-      <g transform="translate(184 158) rotate(12)">
-        <ellipse rx="11.5" ry="13.5" fill={`url(#${id}-palma)`} stroke={TRAZO} strokeWidth="3.8" />
-        <path d="M-3.5 -11V-3M1.5 -12V-3M6 -9V-2" stroke={TRAZO} strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
-        <ellipse cx="-2" cy="4" rx="4.5" ry="3.2" fill="#fff" opacity="0.28" />
-      </g>
-    </>
-  );
+/** Brazos y accesorios de cada movimiento: [detrás del cuerpo, delante del cuerpo, delante de la cabeza]. */
+function Pose({ movimiento, id }: { movimiento: MovimientoZap; id: string }): [ReactNode, ReactNode, ReactNode] {
+  const izq = <Brazo d={BRAZO_IZQ.normal} id={id} clase="zap-mano-izq" />;
+
+  switch (movimiento) {
+    case "saludo":
+      return [null, <>{izq}<Brazo d={BRAZO_DER.saludo} id={id} clase="zap-mano-der" brillo={[180, 148]} /></>, null];
+    case "festejo":
+      return [
+        null,
+        <>
+          <Brazo d={BRAZO_IZQ.arriba} id={id} clase="zap-mano-izq" brillo={[59, 143]} />
+          <Brazo d={BRAZO_DER.arriba} id={id} clase="zap-mano-der" brillo={[181, 143]} />
+        </>,
+        <>
+          <Destello x={42} y={95.5} r={11.5} color={LUZ} clase="zap-chispa-1" />
+          <Destello x={202} y={91.3} r={9.3} color="#fff" clase="zap-chispa-2" />
+          <Destello x={196} y={128.5} r={6.5} color={LUZ} clase="zap-chispa-3" />
+        </>,
+      ];
+    case "hablando":
+      return [null, <>{izq}<Brazo d={BRAZO_DER.explica} id={id} clase="zap-mano-der" /></>, null];
+    case "escribiendo":
+      return [
+        null,
+        <>
+          <Libreta id={id} />
+          <g className="zap-mano-izq">
+            <circle cx="72" cy="212" r="9.5" fill={`url(#${id}-cuerpo)`} stroke={TRAZO} strokeWidth="4" />
+            <circle cx="69.5" cy="209.5" r="2.4" fill="#fff" opacity="0.4" />
+          </g>
+          <g className="zap-mano-der">
+            <path d={BRAZO_DER.escribe} fill={`url(#${id}-cuerpo)`} stroke={TRAZO} strokeWidth={GROSOR} strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M114 195L95 204" stroke={TRAZO} strokeWidth="5.2" strokeLinecap="round" />
+            <path d="M113 195.5L97 203" stroke={LUZ} strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="94" cy="204.5" r="1.8" fill="#1b1533" />
+          </g>
+        </>,
+        null,
+      ];
+    case "puntitos":
+      return [
+        null,
+        <>{izq}<Brazo d={BRAZO_DER.pecho} id={id} clase="zap-mano-der" /></>,
+        <g>
+          <circle className="zap-punto-1" cx="182" cy="54" r="4.2" fill={LUZ} stroke={TRAZO} strokeWidth="2" />
+          <circle className="zap-punto-2" cx="195" cy="41" r="5.6" fill={LUZ} stroke={TRAZO} strokeWidth="2" />
+          <circle className="zap-punto-3" cx="211" cy="27" r="7.4" fill={LUZ} stroke={TRAZO} strokeWidth="2" />
+        </g>,
+      ];
+    case "desconfia":
+      return [null, <>{izq}<Brazo d={BRAZO_DER.costado} id={id} clase="zap-mano-der" /></>, null];
+    case "alto": {
+      const brazo = "M150 184C165 180 177 170 183 155";
+      return [
+        <g key="anillo" className="zap-anillo-alto">
+          <circle cx="184" cy="150" r="24" fill={BASE} opacity="0.16" />
+          <circle cx="184" cy="150" r="19.5" fill="none" stroke={LUZ} strokeWidth="2.6" strokeDasharray="6.5 5.5" strokeLinecap="round" />
+        </g>,
+        <>
+          {izq}
+          <g className="zap-mano-der">
+            <path d={brazo} fill="none" stroke={TRAZO} strokeWidth="18.5" strokeLinecap="round" />
+            <path d={brazo} fill="none" stroke={`url(#${id}-cuerpo)`} strokeWidth="10.5" strokeLinecap="round" />
+            <g transform="translate(184 150) rotate(10)">
+              <ellipse rx="11.5" ry="13.5" fill={`url(#${id}-palma)`} stroke={TRAZO} strokeWidth="3.8" />
+              <path d="M-3.8 -11V-2.5M1.2 -12V-2.5M6 -9V-2" stroke={TRAZO} strokeWidth="2.2" strokeLinecap="round" opacity="0.72" />
+              <ellipse cx="-2" cy="4.2" rx="4.4" ry="3" fill="#fff" opacity="0.3" />
+            </g>
+          </g>
+        </>,
+        null,
+      ];
+    }
+    default:
+      return [null, <>{izq}<Brazo d={BRAZO_DER.normal} id={id} clase="zap-mano-der" /></>, null];
+  }
 }
 
 /**
  * Zap, la mascota de Belo Zap, de cuerpo entero: un personajito con capucha en punta de rayo.
- * Cada gesto trae su cara y su pose: feliz saluda, hablando sostiene su libreta, preocupado levanta
- * la mano para frenar. Los colores salen de --zap-luz, --zap-base, --zap-sombra, --zap-hondo y --zap-trazo.
+ * Cada movimiento trae su cara, su pose y su animación (en presentacion.css, con prefers-reduced-motion).
+ * Los colores salen de --zap-luz, --zap-base, --zap-sombra, --zap-hondo y --zap-trazo.
  */
-export function ZapMascota({ gesto = "feliz", saludando = false, className = "" }: Props) {
+export function ZapMascota({ gesto = "feliz", movimiento, saludando = false, className = "" }: Props) {
   const id = `zap-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
+  const mov = movimiento ?? (saludando ? "saludo" : POR_GESTO[gesto]);
+  const [atras, frente, encima] = Pose({ movimiento: mov, id });
 
   return (
-    <svg viewBox="30 4 192 246" aria-hidden className={`overflow-visible ${className}`}>
+    <svg viewBox="28 4 196 246" aria-hidden className={`zap-mov zap-mov-${mov} overflow-visible ${className}`}>
       <defs>
         <DefsCabeza id={id} />
         <linearGradient id={`${id}-cuerpo`} x1="20%" y1="5%" x2="85%" y2="95%">
@@ -110,7 +195,7 @@ export function ZapMascota({ gesto = "feliz", saludando = false, className = "" 
         </linearGradient>
         <linearGradient id={`${id}-libreta`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#fff" />
-          <stop offset="100%" stopColor="#dfd9ff" />
+          <stop offset="100%" stopColor="#ece9ff" />
         </linearGradient>
         <radialGradient id={`${id}-panza`} cx="50%" cy="45%" r="50%">
           <stop offset="0%" stopColor="#fff" stopOpacity="0.34" />
@@ -121,62 +206,23 @@ export function ZapMascota({ gesto = "feliz", saludando = false, className = "" 
         </clipPath>
       </defs>
 
-      <ellipse cx="100" cy="236" rx="15.5" ry="11.2" fill={`url(#${id}-cuerpo)`} stroke={TRAZO} strokeWidth={TRAZO_CUERPO} />
-      <ellipse cx="136" cy="236" rx="15.5" ry="11.2" fill={`url(#${id}-cuerpo)`} stroke={TRAZO} strokeWidth={TRAZO_CUERPO} />
-
-      <path d={TORSO} fill={`url(#${id}-cuerpo)`} />
-      <g clipPath={`url(#${id}-recorte-torso)`}>
-        <ellipse cx="114" cy="202" rx="24" ry="20" fill={`url(#${id}-panza)`} />
-        <ellipse cx="118" cy="173" rx="34" ry="11" fill={HONDO} opacity="0.42" />
-        <path d="M80 220Q118 236 156 216L156 240L80 240Z" fill={HONDO} opacity="0.28" />
+      <g className="zap-personaje">
+        {atras}
+        <g className="zap-cuerpo">
+          <ellipse cx="100" cy="236" rx="15.5" ry="11.2" fill={`url(#${id}-cuerpo)`} stroke={TRAZO} strokeWidth={GROSOR} />
+          <ellipse cx="136" cy="236" rx="15.5" ry="11.2" fill={`url(#${id}-cuerpo)`} stroke={TRAZO} strokeWidth={GROSOR} />
+          <path d={TORSO} fill={`url(#${id}-cuerpo)`} />
+          <g clipPath={`url(#${id}-recorte-torso)`}>
+            <ellipse cx="114" cy="202" rx="24" ry="20" fill={`url(#${id}-panza)`} />
+            <ellipse cx="118" cy="173" rx="34" ry="11" fill={HONDO} opacity="0.42" />
+            <path d="M80 220Q118 236 156 216L156 240L80 240Z" fill={HONDO} opacity="0.28" />
+          </g>
+          <path d={TORSO} fill="none" stroke={TRAZO} strokeWidth={GROSOR} strokeLinejoin="round" />
+        </g>
+        {frente}
+        <Cabeza cara={EXPRESION[mov]} id={id} />
+        {encima}
       </g>
-      <path d={TORSO} fill="none" stroke={TRAZO} strokeWidth={TRAZO_CUERPO} strokeLinejoin="round" />
-
-      {gesto === "feliz" && (
-        <>
-          <BrazoIzquierdo id={id} />
-          <BrazoSaludo id={id} saludando={saludando} />
-        </>
-      )}
-      {gesto === "hablando" && (
-        <>
-          <Libreta id={id} />
-          {saludando ? (
-            <BrazoSaludo id={id} saludando />
-          ) : (
-            <path
-              d="M150 185C166 194 162 214 141 215C130 216 125 206 132 199C138 194 144 195 148 192"
-              fill={`url(#${id}-cuerpo)`}
-              stroke={TRAZO}
-              strokeWidth={TRAZO_CUERPO}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
-        </>
-      )}
-      {gesto === "preocupado" && (
-        <>
-          <BrazoIzquierdo id={id} />
-          <ManoAlto id={id} />
-        </>
-      )}
-
-      <Cabeza cara={CARA[gesto]} id={id} />
-
-      {gesto === "feliz" && (
-        <>
-          <Destello x={48} y={96} r={10} color={LUZ} />
-          <Destello x={198} y={129} r={7} color="#fff" />
-        </>
-      )}
-      {gesto === "hablando" && (
-        <>
-          <circle cx="196" cy="58" r="4.2" fill={LUZ} opacity="0.55" />
-          <circle cx="206" cy="46" r="2.6" fill="#fff" opacity="0.5" />
-        </>
-      )}
-      {gesto === "preocupado" && <Destello x={206} y={142} r={8} color={LUZ} />}
     </svg>
   );
 }
