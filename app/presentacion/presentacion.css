@@ -4,13 +4,15 @@
  * Con "reducir movimiento", todo cambia sin animación.
  */
 
-@property --zap-luz { syntax: "<color>"; inherits: true; initial-value: #9cf5da; }
-@property --zap-base { syntax: "<color>"; inherits: true; initial-value: #35e0b0; }
-@property --zap-sombra { syntax: "<color>"; inherits: true; initial-value: #169b78; }
+@property --zap-luz { syntax: "<color>"; inherits: true; initial-value: #6cf7cb; }
+@property --zap-base { syntax: "<color>"; inherits: true; initial-value: #1ac4a5; }
+@property --zap-sombra { syntax: "<color>"; inherits: true; initial-value: #0e8f85; }
+@property --zap-hondo { syntax: "<color>"; inherits: true; initial-value: #0b6e69; }
+@property --zap-trazo { syntax: "<color>"; inherits: true; initial-value: #0a4f52; }
 
 /* Zap flota y saluda todo el tiempo. */
 .pz-flota { animation: pz-flotar 5s ease-in-out infinite; }
-.zap-saluda { transform-origin: 115px 104px; animation: pz-saludar 1.6s ease-in-out infinite; }
+.zap-saluda { transform-origin: 150px 184px; animation: pz-saludar 1.6s ease-in-out infinite; }
 
 /* Escenario fijo: la sección es alta y su contenido se queda pegado mientras se recorren los pasos. */
 .pz-escenario[data-pasos="2"] { height: 240vh; }
@@ -49,12 +51,15 @@
 
 /* Escudo: Zap se pone rojo al llegar y tiembla cuando frena el envío. */
 .pz-tono-alerta {
-  transition: --zap-luz 0.8s ease 0.5s, --zap-base 0.8s ease 0.5s, --zap-sombra 0.8s ease 0.5s;
+  transition: --zap-luz 0.8s ease 0.5s, --zap-base 0.8s ease 0.5s, --zap-sombra 0.8s ease 0.5s,
+    --zap-hondo 0.8s ease 0.5s, --zap-trazo 0.8s ease 0.5s;
 }
 .pz-tono-alerta[data-activo="si"] {
-  --zap-luz: #ffb3bf;
-  --zap-base: #ff6b81;
-  --zap-sombra: #c93a53;
+  --zap-luz: #ff8ea1;
+  --zap-base: #f43f5e;
+  --zap-sombra: #d91c47;
+  --zap-hondo: #ab1338;
+  --zap-trazo: #7a102c;
 }
 .pz-tono-alerta[data-paso="2"] .pz-tiembla { animation: pz-temblar 0.6s ease 0.6s both; }
 .pz-resplandor { opacity: 0; transition: opacity 1s ease; }
