@@ -1,6 +1,6 @@
 import { MarcaBeloZap } from "@/components/marca/Rayo";
 import { Zap } from "@/components/marca/Zap";
-import { Boton } from "@/components/ui/Boton";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
 
 interface Props {
   onSimularCobro: () => void;
@@ -28,9 +28,14 @@ export function TarjetaBeloZap({ onSimularCobro, simulando, error }: Props) {
         </p>
       </div>
 
-      <Boton onClick={onSimularCobro} cargando={simulando}>
-        Simular cobro
-      </Boton>
+      <div className="flex flex-col gap-1">
+        <Boton onClick={onSimularCobro} cargando={simulando}>
+          Simular cobro
+        </Boton>
+        <BotonEnlace href="/activar" variante="texto">
+          Tus reglas
+        </BotonEnlace>
+      </div>
 
       {error && (
         <p role="alert" className="text-sm text-alerta">

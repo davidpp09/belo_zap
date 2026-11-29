@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import escenarios from "@/data/escenarios.json";
 import { AvisoCobro, type CobroSinPropuesta } from "@/components/cobro/AvisoCobro";
 import { ListaMovimientos } from "@/components/inicio/ListaMovimientos";
@@ -15,9 +15,10 @@ import { TarjetaBeloZap } from "@/components/inicio/TarjetaBeloZap";
 import { TarjetaMeta } from "@/components/inicio/TarjetaMeta";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { Esqueleto } from "@/components/ui/Esqueleto";
-import { leerInicio } from "./_datos/inicio";
-import { useAccion } from "./_hooks/useAccion";
-import { useCarga } from "./_hooks/useCarga";
+import { leerInicio } from "@/app/_datos/inicio";
+import { useAccion } from "@/app/_hooks/useAccion";
+import { useCarga } from "@/app/_hooks/useCarga";
+import { useZapActivado } from "@/app/_hooks/useZapActivado";
 
 export default function Inicio() {
   const router = useRouter();
@@ -26,6 +27,15 @@ export default function Inicio() {
   const { carga: modoTemprano } = useCarga((servicio) => servicio.obtenerModo(), "modo");
   const cobro = useAccion();
   const [aviso, setAviso] = useState<CobroSinPropuesta | null>(null);
+  const activado = useZapActivado();
+
+  // La primera vez, Zap se presenta y se activa antes de mostrar el inicio.
+  useEffect(() => {
+    if (activado === false) router.replace("/activar");
+  }, [activado, router]);
+
+  const cargando = carga.estado === "cargando" || activado !== true;
+  const datos = carga.estado === "listo" && activado === true ? carga.datos : null;
 
   async function simularCobro() {
     setAviso(null);
@@ -43,21 +53,21 @@ export default function Inicio() {
   return (
     <>
       <main className="flex flex-col gap-8 px-5 pt-8 pb-8">
-        {carga.estado === "cargando" && (
+        {cargando && (
           <InicioCargando modo={modoTemprano.estado === "listo" ? modoTemprano.datos : null} />
         )}
         {carga.estado === "error" && (
           <EstadoError mensaje={carga.mensaje} onReintentar={reintentar} />
         )}
-        {carga.estado === "listo" && (
+        {datos && (
           <>
-            <EtiquetaModo modo={carga.datos.modo} />
-            <SaldoTotal saldos={carga.datos.saldos} />
+            <EtiquetaModo modo={datos.modo} />
+            <SaldoTotal saldos={datos.saldos} />
           </>
         )}
 
-        {carga.estado === "cargando" ? (
-          <Esqueleto className="h-[266px] w-full rounded-panel" />
+        {cargando ? (
+          <Esqueleto className="h-[326px] w-full rounded-panel" />
         ) : (
           <TarjetaBeloZap
             onSimularCobro={simularCobro}
@@ -68,15 +78,13 @@ export default function Inicio() {
 
         {aviso && <AvisoCobro resultado={aviso} />}
 
-        {carga.estado === "cargando" && <MovimientosCargando />}
+        {cargando && <MovimientosCargando />}
 
-        {carga.estado === "listo" && <TarjetaMeta meta={carga.datos.meta} />}
+        {datos && <TarjetaMeta meta={datos.meta} />}
 
-        {carga.estado === "listo" && (
-          <ListaMovimientos movimientos={carga.datos.movimientos} />
-        )}
+        {datos && <ListaMovimientos movimientos={datos.movimientos} />}
 
-        <NotaConcepto modo={carga.estado === "listo" ? carga.datos.modo : undefined} />
+        <NotaConcepto modo={datos?.modo} />
       </main>
       <NavInferior activa="Inicio" />
     </>
